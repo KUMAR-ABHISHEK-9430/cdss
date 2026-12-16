@@ -84,7 +84,7 @@ def _(DATA_DIR, PROJECT, mo):
 
     from src.infra.database import engine, run_migrations, verify_tables
     from src.infra.vector_store import verify_vector_store
-    from src.ingestion.kg_loader import load_kg_seed
+    from src.ingestion.kg_loader import load_all
 
     # Fresh sandbox + saved dump: restore instead of re-ingesting
     _dump = next((p for p in (DATA_DIR / "cdss_db.dump", PROJECT / "data" / "backups" / "cdss_db.dump")
@@ -99,7 +99,7 @@ def _(DATA_DIR, PROJECT, mo):
         restored_from = _dump
 
     run_migrations()
-    kg_counts = load_kg_seed()
+    kg_counts = load_all()
     tables = verify_tables()
     store_info = verify_vector_store()
     mo.md(
@@ -107,7 +107,8 @@ def _(DATA_DIR, PROJECT, mo):
         + f"**Schema:** {sum(tables.values())}/{len(tables)} tables · "
         f"**pgvector** {store_info['pgvector_version']} · "
         f"**indexed:** {store_info['active_chunks']} chunks from {store_info['documents']} documents · "
-        f"**KG seed:** {kg_counts['drug_registry']} drugs, {kg_counts['conditions']} conditions"
+        f"**KG:** {kg_counts['drug_registry'] + kg_counts['nlem_added']} drugs "
+        f"({kg_counts['nlem_matched_seed'] + kg_counts['nlem_added']} NLEM 2022), {kg_counts['conditions']} conditions"
     )
     return
 

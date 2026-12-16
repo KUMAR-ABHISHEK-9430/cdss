@@ -127,3 +127,34 @@ def test_load_kg_seed_replaces_seed_rows_and_upserts_conditions():
     statements = [str(c.args[0]) for c in session.execute.call_args_list]
     assert "DELETE FROM drug_registry WHERE source_document" in statements[0]
     assert sum("ON CONFLICT (name)" in s for s in statements) == len(seed["conditions"])
+
+
+def test_nlem_file_has_all_384_medicines():
+    data = json.loads((Path(__file__).resolve().parent.parent / "data" / "kg" / "nlem2022.json").read_text())
+    assert data["count"] == 384 == len(data["medicines"])
+    names = [m["name"] for m in data["medicines"]]
+    assert "Benzathine benzylpenicillin" in names and "Zolpidem" in names
+
+
+def test_canonical_drug_name_strips_component_markers():
+    from src.ingestion.kg_loader import canonical_drug_name
+
+    assert canonical_drug_name("Amoxicillin (A) + Clavulanic acid (B)") == "Amoxicillin + Clavulanic acid"
+    assert canonical_drug_name("Budesonide (A) +Formoterol (B)") == "Budesonide + Formoterol"
+    assert canonical_drug_name("Ascorbic acid (Vitamin C)") == "Ascorbic acid (Vitamin C)"
+
+
+def test_load_nlem_updates_seed_drugs_and_inserts_the_rest(tmp_path: Path):
+    from src.ingestion.kg_loader import load_nlem
+
+    path = tmp_path / "nlem.json"
+    path.write_text(json.dumps({"medicines": [
+        {"name": "Paracetamol", "categories": ["Analgesics"], "levels": ["P", "S", "T"]},
+        {"name": "Artesunate", "categories": [], "levels": []},
+    ]}))
+    session = MagicMock()
+    session.execute.side_effect = lambda sql, params=None: MagicMock(
+        rowcount=1 if params and params.get("name") == "Paracetamol" and "UPDATE" in str(sql) else 0
+    )
+    counts = load_nlem(path, db_session=session)
+    assert counts == {"nlem_matched_seed": 1, "nlem_added": 1}

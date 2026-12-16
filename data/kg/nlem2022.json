@@ -1,0 +1,3130 @@
+{
+ "source": "National List of Essential Medicines 2022, MoHFW (NHSRC copy: https://qps.nhsrcindia.org/sites/default/files/2022-09/nlem2022.pdf)",
+ "count": 384,
+ "medicines": [
+  {
+   "name": "5-aminosalicylic acid (Mesalazine/Mesalaine)",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "5-Fluorouracil",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "6-Mercaptopurine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Abacavir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Abacavir (A) + Lamivudine (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Acetazolamide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Acetylsalicylic acid",
+   "categories": [
+    "Cardiovascular Medicines",
+    "Medicines used in Neurological Disorders",
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Actinomycin D",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Activated Charcoal",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Acyclovir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Adenosine",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Adrenaline",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Albendazole",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Allopurinol",
+   "categories": [
+    "Section 2",
+    "Section 7"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "All-trans retinoic acid",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Alprostadil",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Amikacin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Amiodarone",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Amitriptyline",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Amlodipine",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Amoxicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Amoxicillin (A) + Clavulanic acid (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Amphotericin B a) Amphotericin B (conventional) b) Lipid Amphotericin B c) Liposomal Amphotericin B",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ampicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Anti-D immunoglobulin",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Anti-rabies immunoglobulin",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Anti-tetanus immunoglobulin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Arsenic trioxide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Artemether (A) + Lumefantrine (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Artesunate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Artesunate (A) + Sulphadoxine Pyrimethamine (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ascorbic acid (Vitamin C)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Atazanavir (A) + Ritonavir (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Atorvastatin",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Atracurium",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Atropine",
+   "categories": [
+    "Medicines used in Anaesthesia",
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Azathioprine",
+   "categories": [
+    "Section 2",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Azithromycin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Baclofen",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Barium sulphate",
+   "categories": [
+    "Diagnostic agents"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "BCG vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Bedaquiline",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Bendamustine Hydrochloride",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Benzathine benzylpenicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Benzoyl peroxide",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Benzylpenicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Betamethasone",
+   "categories": [
+    "Oxytocics and Antioxytocics"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Betamethasone (valerate)",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Bicalutamide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Bisacodyl",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Bleomycin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Bortezomib",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Budesonide",
+   "categories": [
+    "Medicines acting on the Respiratory tract"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Budesonide (A) + Formoterol (B)",
+   "categories": [
+    "Medicines acting on the Respiratory tract"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Bupivacaine",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Buprenorphine",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Buprenorphine (A) + Naloxone (B)",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Caffeine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Calamine",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Calcium carbonate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Calcium folinate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Calcium gluconate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Capecitabine",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Carbamazepine",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Carbimazole",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Carboplatin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Carboxymethyl cellulose",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Cefadroxil",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cefazolin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cefixime",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cefotaxime",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ceftazidime",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ceftriaxone",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cefuroxime",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cetirizine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Chlorambucil",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Chlorhexidine",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Chloroquine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cholecalciferol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ciprofloxacin",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Cisplatin",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Clarithromycin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Clindamycin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Clobazam",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Clofazimine",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Clomiphene citrate",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Clomipramine",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Clonazepam",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Clopidogrel",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Clotrimazole",
+   "categories": [
+    "Anti-infective Medicines",
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Cloxacillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Clozapine",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Coagulation factor IX",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Coagulation factor VIII",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Coal tar (A) + Salicylic Acid (B)",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Colchicine",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Condom",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Co-trimoxazole [Sulphamethoxazole (A) + Trimethoprim (B)]",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Cryoprecipitate",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Cyclophosphamide",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Cycloserine",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Cyclosporine",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Cytosine arabinoside",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "D- Penicillamine",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dabigatran",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dacarbazine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Daclatasvir",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dapsone",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Darunavir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Darunavir (A) + Ritonavir (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Daunorubicin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Delamanid",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Desferrioxamine",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dexamethasone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dextran-40",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Diazepam",
+   "categories": [
+    "Medicines used in Neurological Disorders",
+    "Section 7"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Diclofenac",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dicyclomine",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Diethylcarbamazine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Digoxin",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Diltiazem",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Dinoprostone",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Diphtheria antitoxin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Dobutamine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Docetaxel",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Dolutegravir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Domperidone",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Donepezil",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Dopamine",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Doxorubicin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Doxycycline",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "DPT vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "DPT+ Hib+ Hep B vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Efavirenz",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Enalapril",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Enoxaparin",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Entecavir",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Erythropoietin",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Escitalopram",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Esmolol",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ethambutol",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ethinylestradiol (A) + Levonorgestrel (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ethionamide",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ethyl alcohol (Denatured)",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Etoposide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Fentanyl",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ferrous Salts (A) + Folic Acid (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ferrous salts",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Filgrastim",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Fluconazole",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Fludrocortisone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Flunarizine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Fluorescein",
+   "categories": [
+    "Diagnostic agents"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Fluoxetine",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Fluphenazine",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Folic Acid",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Framycetin",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Fresh frozen plasma",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Furosemide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Fusidic acid",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Gadobenate dimeglumine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Gefitinib",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Gemcitabine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Gentamicin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Glimepiride",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Glucose",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Glucose(A) + Sodium chloride (B)",
+   "categories": [
+    "Section 25"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Glutaraldehyde",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Glycerin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Glyceryl trinitrate",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Glycopyrrolate",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Griseofulvin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Haemodialysis fluid",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Haloperidol",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Halothane",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Heparin",
+   "categories": [
+    "Cardiovascular Medicines",
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Hepatitis B immunoglobulin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Hepatitis B vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Homatropine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Hormone releasing IUD",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Human chorionic gonadotropin",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Human normal immunoglobulin",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Hydrochlorothiazide",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Hydrocortisone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Hydrogen Peroxide",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Hydroxocobalamine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Hydroxychloroquine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Hydroxypropyl methylcellulose",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Hydroxyurea",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Hyoscine butylbromide",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ibuprofen",
+   "categories": [
+    "Medicines used in Neurological Disorders",
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ifosfamide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Imatinib",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Insulin (Soluble)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Insulin Glargine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Insulin Intermediate Acting (NPH)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Insulin Premix Injection 30:70 (Regular : NPH)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Iohexol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ipratropium",
+   "categories": [
+    "Medicines acting on the Respiratory tract"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Irinotecan HCI Trihydrate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Iron sucrose",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Isoflurane",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Isoniazid",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Isosorbide dinitrate",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ispaghula",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Itraconazole",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "IUD containing Copper",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ivermectin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Japanese Encephalitis Vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ketamine",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Labetalol",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lactulose",
+   "categories": [
+    "Gastrointestinal Medicines",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lamivudine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "L-Asparaginase",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Latanoprost",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lenalidomide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Letrozole",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Leuprolide acetate",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Levetiracetam",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Levodopa (A) + Carbidopa (B)",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Levofloxacin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Levonorgestrel",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Levothyroxine",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lignocaine",
+   "categories": [
+    "Cardiovascular Medicines",
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lignocaine (A) + Adrenaline (B)",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Linezolid",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lithium",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Loperamide",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Lopinavir (A) + Ritonavir (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Lorazepam",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Magnesium sulphate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Mannitol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Measles vaccine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Mebendazole",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Medroxyprogesterone acetate",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Mefenamic acid",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Mefloquine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Meglumine diatrizoate",
+   "categories": [
+    "Diagnostic agents"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Melphalan",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Meropenem",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Mesna",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Metformin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Methotrexate",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Methylergometrine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Methylprednisolone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Methylrosanilinium chloride (Gentian Violet)",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Methylthioninium chloride (Methylene blue)",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Metoclopramide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Metoprolol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Metronidazole",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Midazolam",
+   "categories": [
+    "Medicines used in Anaesthesia",
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Mifepristone",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Miltefosine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Misoprostol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Montelukast",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Morphine",
+   "categories": [
+    "Medicines used in Anaesthesia",
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Moxifloxacin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Mupirocin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Mycophenolate mofetil",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "N-acetylcysteine",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Naloxone",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Natamycin",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Neostigmine",
+   "categories": [
+    "Medicines used in Anaesthesia",
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Nevirapine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Nicotine replacement therapy (NRT)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Nifedipine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Nitrofurantoin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Nitrous oxide",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Noradrenaline",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Norethisterone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Nystatin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Omeprazole",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ondansetron",
+   "categories": [
+    "Gastrointestinal Medicines",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Oral poliomyelitis vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Oral rehydration salts",
+   "categories": [
+    "Gastrointestinal Medicines",
+    "Section 25"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ormeloxifene (Centchroman)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Oxaliplatin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Oxygen",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Oxytocin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Paclitaxel",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Pantoprazole",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Para- aminosalicylic acid",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Paracetamol",
+   "categories": [
+    "Medicines used in Neurological Disorders",
+    "Section 2"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Paromomycin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Peritoneal dialysis solution",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Permethrin",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Pheniramine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Phenobarbitone",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Phenoxymethyl penicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Phenylephrine",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Phenytoin",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Phytomenadione(Vitamin K1)",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Pilocarpine",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Piperacillin (A) + Tazobactam (B)*",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Platelet rich plasma/ Platelet concentrates",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Podophyllin resin",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Potassium chloride",
+   "categories": [
+    "Section 25"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Potassium permanganate",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Povidone iodine",
+   "categories": [
+    "Antiseptics and Disinfectants"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Pralidoxime chloride (2-PAM)",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Praziquantel",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Prednisolone",
+   "categories": [
+    "Hormones, other Endocrine Medicines and Contraceptives",
+    "Ophthalmological Medicines",
+    "Section 7"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Primaquine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Procaine Benzylpenicillin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Proparacaine",
+   "categories": [
+    "Diagnostic agents",
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Propofol",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Propranolol",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Protamine Sulphate",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Pyrazinamide",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Pyridoxine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Quinine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Rabies vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Raltegravir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Ramipril",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Red blood cells/ Packed RBCs",
+   "categories": [
+    "Blood products and Plasma substitutes"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ribavirin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Riboflavin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Rifampicin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ringer lactate",
+   "categories": [
+    "Section 25"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Risperidone",
+   "categories": [
+    "Medicines used in treatment of Psychiatric Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Ritonavir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Rituximab",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Rotavirus vaccine",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Salbutamol",
+   "categories": [
+    "Medicines acting on the Respiratory tract"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Salicylic acid",
+   "categories": [
+    "Dermatological Medicines (Topical)"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sevoflurane",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Silver sulphadiazine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Snake Venom Antiserum a. Soluble/ liquid polyvalent b. Lyophilized polyvalent",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Sodium bicarbonate",
+   "categories": [
+    "Section 25"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sodium chloride",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Sodium nitrite",
+   "categories": [
+    "Section 4"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sodium nitroprusside",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sodium thiosulphate",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Sodium Valproate",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sofosbuvir",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Somatostatin",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Spironolactone",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Streptokinase",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Streptomycin",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Succinylcholine",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sulfasalazine",
+   "categories": [
+    "Section 2"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Sumatriptan",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Surfactant",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tacrolimus",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Tamoxifen",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Telmisartan",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Temozolomide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tenecteplase",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Teneligliptin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tenofovir (A) + Lamivudine (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tenofovir (A) + Lamivudine (B) + Dolutegravir (C)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tenofovir (A) + Lamivudine (B) + Efavirenz (C)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Tenofovir Alafenamide Fumarate (TAF)",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tenofovir Disproxil Fumarate (TDF)",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Terbinafine",
+   "categories": [
+    "Anti-infective Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tetanus toxoid",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Thalidomide",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Thiamine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Thiopentone",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Timolol",
+   "categories": [
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tiotropium",
+   "categories": [
+    "Medicines acting on the Respiratory tract"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tramadol",
+   "categories": [
+    "Section 2",
+    "Section 7"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tranexamic acid",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Trastuzumab",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Trihexyphenidyl",
+   "categories": [
+    "Medicines used in Neurological Disorders"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tropicamide",
+   "categories": [
+    "Diagnostic agents",
+    "Ophthalmological Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Tuberculin, Purified Protein derivative",
+   "categories": [
+    "Immunologicals"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Valganciclovir",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Vancomycin",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Vecuronium",
+   "categories": [
+    "Medicines used in Anaesthesia"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Verapamil",
+   "categories": [
+    "Cardiovascular Medicines"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Vinblastine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Vincristine",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Vitamin A",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Warfarin",
+   "categories": [
+    "Medicines affecting Blood"
+   ],
+   "levels": [
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Water for Injection",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Whole blood",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Xylometazoline",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Zidovudine",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Zidovudine (A) + Lamivudine (B)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Zidovudine (A) + Lamivudine (B) + Nevirapine (C)",
+   "categories": [],
+   "levels": []
+  },
+  {
+   "name": "Zinc Sulphate",
+   "categories": [
+    "Gastrointestinal Medicines"
+   ],
+   "levels": [
+    "P",
+    "S",
+    "T"
+   ]
+  },
+  {
+   "name": "Zoledronic acid",
+   "categories": [
+    "Section 7"
+   ],
+   "levels": [
+    "T"
+   ]
+  },
+  {
+   "name": "Zolpidem",
+   "categories": [],
+   "levels": []
+  }
+ ]
+}

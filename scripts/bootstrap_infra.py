@@ -105,9 +105,9 @@ def bootstrap_knowledge_graph() -> bool:
     print("  3/3  Knowledge Graph — Loading Seed")
     print("=" * 60)
     try:
-        from src.ingestion.kg_loader import load_kg_seed
+        from src.ingestion.kg_loader import load_all
 
-        counts = load_kg_seed()
+        counts = load_all()
         for key, value in counts.items():
             print(f"  ✓  {key}: {value}")
         return True
