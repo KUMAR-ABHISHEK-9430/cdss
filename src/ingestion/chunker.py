@@ -311,7 +311,9 @@ def chunk_pubmed(
 # STW Chunking Strategy (Page-based — one page = one chunk)
 # ---------------------------------------------------------------------------
 
-STW_MAX_CHILD_WORDS = 300
+STW_MAX_CHILD_WORDS = 140
+STW_CHILD_SIZE = 120
+STW_CHILD_OVERLAP = 30
 
 
 def stw_context_header(topic: str | None, diseases: list[str]) -> str:
@@ -399,8 +401,8 @@ def chunk_stw(
             child_texts = [page_text]
             overlap = 0
         else:
-            child_texts = _sliding_window_split(page_text, CHILD_SIZE, CHILD_OVERLAP)
-            overlap = CHILD_OVERLAP
+            child_texts = _sliding_window_split(page_text, STW_CHILD_SIZE, STW_CHILD_OVERLAP)
+            overlap = STW_CHILD_OVERLAP
 
         for child_text in child_texts:
             content = f"{header}\n{child_text}" if header else child_text

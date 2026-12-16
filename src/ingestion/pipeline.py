@@ -246,12 +246,14 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
                 chunks=len(child_chunks),
             )
 
+            from src.infra.vector_store import get_vector_store
             from src.ingestion.embedder import get_embedding_service, upsert_chunks
 
             embedding_service = get_embedding_service()
             try:
                 embedded = embedding_service.embed_chunks(child_chunks)
                 logger.info("stage_6_persist", document_id=request.document_id)
+                get_vector_store().delete_document(request.document_id)
                 vectors_stored = upsert_chunks(embedded)
             finally:
                 if settings.ingestion.sequential_model_loading:
