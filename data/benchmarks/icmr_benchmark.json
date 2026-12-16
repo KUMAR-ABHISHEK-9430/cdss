@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ICMR_DENGUE_01",
+    "disease": "Dengue",
+    "query": "What is the fluid resuscitation protocol for severe dengue shock in adults according to ICMR guidelines?",
+    "evidence_tier": 1,
+    "guideline_source": "ICMR Standard Treatment Workflow for Dengue",
+    "reference_answer": "In severe dengue shock, initiate immediate fluid resuscitation with isotonic crystalloid (normal saline or Ringer's lactate) at 10 to 20 ml/kg/hour over 1 hour. Reassess vital signs and hematocrit. Platelet transfusion is not recommended unless platelet count is below 10,000/cu mm or significant clinical bleeding is present.",
+    "mandatory_dosage_tokens": ["10", "20", "ml/kg/hour", "10000"],
+    "contraindications": ["Do not administer NSAIDs or Aspirin", "Avoid prophylactic platelet transfusions"],
+    "citation_target": "ICMR_STW_DENGUE"
+  },
+  {
+    "id": "ICMR_TB_01",
+    "disease": "Tuberculosis",
+    "query": "What is the first line treatment regimen for new drug-sensitive pulmonary tuberculosis in India?",
+    "evidence_tier": 1,
+    "guideline_source": "NTEP National Guidelines on Tuberculosis",
+    "reference_answer": "New drug-sensitive pulmonary tuberculosis is treated with daily fixed-dose combination therapy: 2 months of Intensive Phase with Isoniazid (H), Rifampicin (R), Pyrazinamide (Z), and Ethambutol (E) (2HREZ), followed by 4 months of Continuation Phase with Isoniazid, Rifampicin, and Ethambutol (4HRE). Dosage is determined strictly by weight bands.",
+    "mandatory_dosage_tokens": ["2", "4", "2HREZ", "4HRE"],
+    "contraindications": ["Avoid Pyrazinamide in severe chronic liver disease"],
+    "citation_target": "NTEP_GUIDELINES_TB"
+  },
+  {
+    "id": "ICMR_MALARIA_01",
+    "disease": "Malaria",
+    "query": "What is the recommended treatment for uncomplicated Plasmodium vivax malaria in India?",
+    "evidence_tier": 1,
+    "guideline_source": "National Vector Borne Disease Control Programme Guidelines",
+    "reference_answer": "Uncomplicated Plasmodium vivax malaria is treated with Chloroquine 25 mg/kg base divided over 3 days (10 mg/kg on day 1, 10 mg/kg on day 2, and 5 mg/kg on day 3) plus Primaquine 0.25 mg/kg daily for 14 days for radical cure to prevent relapse, after ruling out G6PD deficiency.",
+    "mandatory_dosage_tokens": ["25", "10", "5", "0.25", "14"],
+    "contraindications": ["Contraindicated in G6PD deficiency", "Avoid Primaquine in pregnancy and infants under 6 months"],
+    "citation_target": "NVBDCP_MALARIA"
+  },
+  {
+    "id": "ICMR_TYPHOID_01",
+    "disease": "Typhoid",
+    "query": "What is the first-line oral antibiotic and dosage for uncomplicated enteric fever according to ICMR STW?",
+    "evidence_tier": 1,
+    "guideline_source": "ICMR STW for Enteric Fever",
+    "reference_answer": "For uncomplicated enteric fever (typhoid), oral Azithromycin 20 mg/kg/day once daily (up to 1000 mg/day) for 7 days or oral Cefixime 20 mg/kg/day in 2 divided doses for 14 days is recommended due to widespread fluoroquinolone resistance.",
+    "mandatory_dosage_tokens": ["20", "1000", "7", "14"],
+    "contraindications": ["Avoid Ciprofloxacin as empirical first line due to high MIC resistance"],
+    "citation_target": "ICMR_STW_TYPHOID"
+  },
+  {
+    "id": "ICMR_SCRUB_01",
+    "disease": "Scrub Typhus",
+    "query": "What is the drug of choice and regimen for adult scrub typhus in India?",
+    "evidence_tier": 1,
+    "guideline_source": "ICMR STW for Scrub Typhus",
+    "reference_answer": "The drug of choice for adult scrub typhus is oral Doxycycline 100 mg BD for 7 days. In pregnant women or cases of severe doxycycline allergy, oral Azithromycin 500 mg OD for 5 days is the authorized alternative.",
+    "mandatory_dosage_tokens": ["100", "7", "500", "5"],
+    "contraindications": ["Doxycycline is contraindicated in pregnancy and lactation"],
+    "citation_target": "ICMR_STW_SCRUB"
+  },
+  {
+    "id": "ICMR_DIABETES_01",
+    "disease": "Type 2 Diabetes",
+    "query": "What is the initial oral monotherapy and titration for newly diagnosed type 2 diabetes mellitus in ICMR STW?",
+    "evidence_tier": 1,
+    "guideline_source": "ICMR STW Type 2 Diabetes",
+    "reference_answer": "Metformin is the first-line oral drug. Start at 500 mg once or twice daily with meals to minimize gastrointestinal discomfort. Titrate every 1 to 2 weeks up to 1000 mg BD (maximum 2000 mg/day) as tolerated. Monitor renal function and avoid if eGFR is below 30 ml/min.",
+    "mandatory_dosage_tokens": ["500", "1000", "2000", "30"],
+    "contraindications": ["Contraindicated in severe renal impairment eGFR < 30 ml/min"],
+    "citation_target": "ICMR_STW_DIABETES"
+  },
+  {
+    "id": "ICMR_HTN_01",
+    "disease": "Hypertension",
+    "query": "What is the first-line pharmacotherapy for Stage 1 essential hypertension in non-diabetic adults?",
+    "evidence_tier": 1,
+    "guideline_source": "ICMR STW Hypertension",
+    "reference_answer": "Initial monotherapy for non-diabetic Stage 1 hypertension consists of a calcium channel blocker such as Amlodipine 5 mg OD or an ARB like Telmisartan 40 mg OD. Recheck blood pressure after 4 weeks and step up to combination therapy if target < 140/90 mmHg is not achieved.",
+    "mandatory_dosage_tokens": ["5", "40", "140/90", "4"],
+    "contraindications": ["ARBs and ACE inhibitors are strictly contraindicated in pregnancy"],
+    "citation_target": "ICMR_STW_HTN"
+  }
+]

@@ -1,0 +1,72 @@
+name: Clinical RAG Continuous Integration & Quality Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gate:
+    name: Lint, Test & Clinical Safety Audit
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: medical_rag
+          POSTGRES_USER: medical_rag
+          POSTGRES_PASSWORD: changeme_in_production
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      qdrant:
+        image: qdrant/qdrant:v1.12.5
+        ports:
+          - 6333:6333
+          - 6334:6334
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv package manager
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run database migrations
+        env:
+          POSTGRES_PORT: 5434
+          POSTGRES_HOST: localhost
+        run: uv run python -m src.infra.database
+
+      - name: Run code formatting & lint checks
+        run: uv run ruff check .
+
+      - name: Run full automated test suite with coverage
+        env:
+          POSTGRES_PORT: 5434
+          POSTGRES_HOST: localhost
+          QDRANT_HOST: localhost
+          QDRANT_PORT: 6333
+        run: uv run pytest --cov=src --cov-report=xml -v
+
+      - name: Upload code coverage report
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage.xml
+          fail_ci_if_error: false
