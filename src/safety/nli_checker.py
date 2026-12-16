@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 from typing import Any, Optional, Union
 
 import structlog
@@ -41,6 +42,39 @@ def split_into_claims(text: str) -> list[str]:
             if len(candidate) > 20:
                 claims.append(candidate)
     return claims
+
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+(?:\.[0-9]+)?")
+_NEGATIONS = {"not", "no", "never", "avoid", "without", "contraindicated", "don", "nor", "neither", "except"}
+# Ignored when aligning claim and evidence (never includes negations)
+_FILLER = {"a", "an", "the", "of", "per", "is", "are", "be", "and", "e", "g", "eg", "i", "ie", "etc", "as", "to", "for"}
+MIN_EXTRACTIVE_TOKENS = 4
+
+
+def extractive_support(claim: str, premise: str, min_coverage: float = 0.9) -> bool:
+    """True if the claim is a near-verbatim, in-order span of the premise without a dropped negation."""
+    claim_toks = [t for t in _TOKEN_RE.findall(claim.lower()) if t not in _FILLER]
+    if len(claim_toks) < MIN_EXTRACTIVE_TOKENS:
+        return False
+    lowered = premise.lower()
+    matches = [m for m in _TOKEN_RE.finditer(lowered) if m.group(0) not in _FILLER]
+    src_toks = [m.group(0) for m in matches]
+    blocks = [b for b in SequenceMatcher(None, src_toks, claim_toks, autojunk=False).get_matching_blocks()
+              if b.size >= 2]
+    if not blocks or sum(b.size for b in blocks) / len(claim_toks) < min_coverage:
+        return False
+    start, end = blocks[0].a, blocks[-1].a + blocks[-1].size
+    if end - start > 2 * len(claim_toks) + 5:
+        return False
+    # Look back up to 3 tokens, but not across a line break or sentence end
+    ctx_start = start
+    while ctx_start > 0 and start - ctx_start < 3:
+        gap = lowered[matches[ctx_start - 1].end():matches[ctx_start].start()]
+        if "\n" in gap or "." in gap or ";" in gap:
+            break
+        ctx_start -= 1
+    context = set(src_toks[ctx_start:end])
+    return not ((context & _NEGATIONS) - set(claim_toks))
 
 
 def window_premise(text: str, size: int = WINDOW_WORDS, overlap: int = WINDOW_OVERLAP) -> list[str]:
@@ -165,9 +199,10 @@ def audit_nli_entailment(
         passed = mock_score >= cutoff
         return passed, mock_score, [{"claim": c, "score": mock_score, "entailed": passed} for c in claims]
 
+    texts = [_premise_text(p) for p in premises]
     windows: list[str] = []
-    for p in premises:
-        windows.extend(window_premise(_premise_text(p)))
+    for t in texts:
+        windows.extend(window_premise(t))
     if not windows:
         return False, 0.0, [{"claim": c, "score": 0.0, "entailed": False} for c in claims]
 
@@ -186,15 +221,17 @@ def audit_nli_entailment(
         claim_scores = flat[i * n:(i + 1) * n]
         best = max(claim_scores)
         best_idx = claim_scores.index(best)
+        extractive = best < cutoff and any(extractive_support(c, t) for t in texts)
         evaluations.append({
             "claim": c,
             "score": round(best, 4),
-            "entailed": best >= cutoff,
+            "entailed": best >= cutoff or extractive,
+            "support": "nli" if best >= cutoff else ("extractive" if extractive else "none"),
             "best_evidence": windows[best_idx][:240],
         })
 
+    passed = all(e["entailed"] for e in evaluations)
     min_score = min(e["score"] for e in evaluations)
-    passed = min_score >= cutoff
 
     logger.info(
         "nli_audit_completed",

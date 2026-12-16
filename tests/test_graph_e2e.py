@@ -44,7 +44,7 @@ from src.safety.dosage_verifier import (
     extract_numerical_tokens,
     verify_numerical_and_dosage_exactness,
 )
-from src.safety.nli_checker import audit_nli_entailment, split_into_claims, window_premise
+from src.safety.nli_checker import audit_nli_entailment, extractive_support, split_into_claims, window_premise
 
 
 # ===========================================================================
@@ -210,6 +210,43 @@ def test_nli_uses_best_window_across_all_parents():
     passed, score, evals = audit_nli_entailment(answer, parents, threshold=0.98, service=_KeywordNLI())
     assert passed is True
     assert score >= 0.98
+
+
+_FLOWCHART = (
+    "First-line: IVIG 2g/kg as a single infusion over 10-12 hours plus Aspirin 80-100 mg/kg/day. "
+    "Do not give aspirin in children with varicella. Anti TB drug regimen: 2 HRZE + 10 HRE (in appropriate doses).\n"
+    "Response? No -> Continue evaluation\n"
+    "Treatment should be started & follow-up to be done as per NTEP guidelines\n"
+    "• Pyridoxine 10 mg/day\n"
+    "• Sick infants (eg: sepsis, asphyxia, respiratory distress, shock)"
+)
+
+
+@pytest.mark.parametrize("claim,supported", [
+    ("Anti TB drug regimen: 2 HRZE and 10 HRE (in appropriate doses)", True),
+    ("IVIG 2g/kg as a single infusion over 10-12 hours", True),
+    ("Give aspirin in children with varicella", False),  # negation dropped
+    ("IVIG 2g/kg as a single infusion over 2 hours", False),  # value changed
+    ("Aspirin 80-100 mg/kg/day over 10-12 hours", False),  # fragments recombined
+    ("IVIG needed", False),  # too short to judge
+    ("Treatment should be started & follow-up to be done as per NTEP guidelines", True),
+    ("Pyridoxine 10 mg per day", True),  # filler word "per"
+    ("Sick infants (e.g., sepsis, asphyxia, respiratory distress, shock)", True),  # e.g. vs eg:
+])
+def test_extractive_support(claim, supported):
+    assert extractive_support(claim, _FLOWCHART) is supported
+
+
+def test_nli_accepts_verbatim_fragment_with_low_nli_score():
+    """A near-verbatim copy of guideline text passes even if NLI scores the fragment low."""
+    low = MagicMock()
+    low.score_pairs.side_effect = lambda pairs: [0.6] * len(pairs)
+    passed, _, evals = audit_nli_entailment(
+        "- Anti TB drug regimen: 2 HRZE and 10 HRE (in appropriate doses) [SOURCE_ID: X]",
+        [{"content": _FLOWCHART}], threshold=0.98, service=low,
+    )
+    assert passed is True
+    assert evals[0]["support"] == "extractive"
 
 
 def test_nli_fails_closed_when_model_errors():
