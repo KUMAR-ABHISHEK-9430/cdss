@@ -7,11 +7,13 @@ Assembles the asynchronous StateGraph connecting:
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import structlog
 from langgraph.graph import END, StateGraph
 
+from src.config import settings
 from src.graph.nodes.dlq_node import dlq_node
 from src.graph.nodes.generation_node import generation_node
 from src.graph.nodes.hallucination_audit import hallucination_audit_node
@@ -19,6 +21,7 @@ from src.graph.nodes.input_guardrail import input_guardrail_node
 from src.graph.nodes.reject_node import reject_node
 from src.graph.nodes.retrieval_node import retrieval_node
 from src.graph.state import ClinicalGraphState
+from src.infra.query_cache import get_cached, put_cached
 from src.llm.client import ClinicalLLMClient
 from src.models.retrieval import RetrievalResult
 
@@ -136,27 +139,13 @@ def get_clinical_graph() -> Any:
     return _compiled_clinical_graph
 
 
-async def run_clinical_query(
+def build_initial_state(
     query: str,
     session_id: str | None = None,
     user_id: str | None = None,
-    graph: Any | None = None,
 ) -> ClinicalGraphState:
-    """
-    Main asynchronous execution entry point for clinical query answering.
-
-    Args:
-        query: User clinical query.
-        session_id: Optional session identifier.
-        user_id: Optional clinician identifier.
-        graph: Optional compiled LangGraph instance.
-
-    Returns:
-        Final ClinicalGraphState dictionary.
-    """
-    app = graph or get_clinical_graph()
-
-    initial_state: ClinicalGraphState = {
+    """Empty state for a new query."""
+    return {
         "query_raw": query,
         "query_sanitized": "",
         "session_id": session_id,
@@ -177,7 +166,35 @@ async def run_clinical_query(
         "refusal_triggered": False,
         "dlq_reason": None,
         "audit_details": {},
+        "cache_hit": False,
     }
 
-    final_state = await app.ainvoke(initial_state)
+
+async def run_clinical_query(
+    query: str,
+    session_id: str | None = None,
+    user_id: str | None = None,
+    graph: Any | None = None,
+    use_cache: bool = True,
+) -> ClinicalGraphState:
+    """
+    Answer a clinical query through the graph.
+
+    With the default graph, audited answers are cached; a cache hit skips
+    retrieval, generation and audit (the input guardrail still runs).
+    """
+    init = build_initial_state(query, session_id, user_id)
+    cacheable = use_cache and graph is None and settings.cache.enabled
+
+    if cacheable:
+        guard = await input_guardrail_node(init)
+        if guard.get("is_safe"):
+            cached = await asyncio.to_thread(get_cached, guard["query_sanitized"])
+            if cached:
+                return {**init, **guard, **cached, "cache_hit": True, "refusal_triggered": False, "dlq_reason": None}
+
+    final_state = await (graph or get_clinical_graph()).ainvoke(init)
+
+    if cacheable and final_state.get("audit_passed"):
+        await asyncio.to_thread(put_cached, final_state.get("query_sanitized", ""), final_state)
     return final_state

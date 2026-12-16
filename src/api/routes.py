@@ -38,6 +38,7 @@ class ClinicalQueryResponse(BaseModel):
     citations: list[str] = Field(default_factory=list)
     sources: list[dict[str, Any]] = Field(default_factory=list)
     interaction_alerts: list[dict[str, Any]] = Field(default_factory=list)
+    cached: bool = False
 
 
 class InteractionRequest(BaseModel):
@@ -98,6 +99,7 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
         citations=citations,
         sources=sources,
         interaction_alerts=final_state.get("interaction_alerts", []),
+        cached=bool(final_state.get("cache_hit")),
     )
 
 

@@ -150,6 +150,15 @@ class RetrievalSettings(BaseSettings):
     enable_kg_expansion: bool = True
 
 
+class CacheSettings(BaseSettings):
+    """Answer cache in PostgreSQL (query_cache table)."""
+
+    model_config = SettingsConfigDict(env_prefix="CACHE_", env_file=_ENV_FILE, extra="ignore")
+
+    enabled: bool = True
+    ttl_hours: int = 24
+
+
 class Settings(BaseSettings):
     """Root settings — aggregates all subsettings."""
 
@@ -168,6 +177,7 @@ class Settings(BaseSettings):
     vectors: VectorSettings = Field(default_factory=VectorSettings)
     ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
     retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
+    cache: CacheSettings = Field(default_factory=CacheSettings)
 
     # Ask the NLI model "is this a medical question?" when no clinical keyword matches
     guardrail_semantic_scope: bool = True

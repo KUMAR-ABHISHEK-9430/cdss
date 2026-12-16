@@ -105,7 +105,8 @@ async def run_benchmark(
     if runner is None:
         from src.graph.clinical_graph import run_clinical_query
 
-        runner = run_clinical_query
+        async def runner(query: str) -> dict[str, Any]:
+            return await run_clinical_query(query, use_cache=False)
     scenarios = scenarios or load_benchmark()
 
     results = []

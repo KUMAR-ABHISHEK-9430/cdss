@@ -49,3 +49,4 @@ class ClinicalGraphState(TypedDict, total=False):
     refusal_triggered: bool        # True if query routed to DLQ refusal
     dlq_reason: str | None      # Categorized failure code
     audit_details: dict[str, Any]  # Granular audit telemetry and debug info
+    cache_hit: bool                # Served from query_cache
