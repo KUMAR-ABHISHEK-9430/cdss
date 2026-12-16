@@ -95,7 +95,7 @@ class ThresholdSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     rerank_score_threshold: float = Field(default=0.65, description="Minimum reranker score to proceed with generation")
-    nli_entailment_threshold: float = Field(default=0.98, description="Minimum NLI entailment score for claim verification")
+    nli_entailment_threshold: float = Field(default=0.95, description="Minimum NLI entailment score for claim verification")
 
     @field_validator("rerank_score_threshold", "nli_entailment_threshold")
     @classmethod

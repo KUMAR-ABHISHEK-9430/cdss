@@ -4,7 +4,7 @@ Hallucination Audit Node — Phase 4 Task 4.6 / 4.11
 Executes the three-layer zero-tolerance hallucination audit:
   1. Verbatim numerical and dosage regex verification
   2. Mandatory citation anchor coverage
-  3. DeBERTa-v3 NLI semantic entailment (threshold >= 0.98)
+  3. DeBERTa-v3 NLI semantic entailment (NLI_ENTAILMENT_THRESHOLD)
 """
 
 from __future__ import annotations
