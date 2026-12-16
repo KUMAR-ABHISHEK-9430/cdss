@@ -25,8 +25,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq postgresql-16 postgresql-16-pgvector
           sudo systemctl start postgresql
+          PG_MAJOR=$(pg_lsclusters --no-header | awk '$3 == 5432 {print $1}')
+          echo "PostgreSQL $PG_MAJOR on port 5432"
+          sudo apt-get install -y -qq "postgresql-${PG_MAJOR}-pgvector"
           sudo -u postgres psql -c "CREATE ROLE medical_rag LOGIN SUPERUSER PASSWORD 'changeme_in_production'"
           sudo -u postgres createdb -O medical_rag medical_rag
 
