@@ -247,6 +247,7 @@ def scrub_phi_safely(
     anonymizer: AnonymizerEngine,
     language: str = "en",
     score_threshold: float = 0.5,
+    profile: str = "clinical_note",
 ) -> tuple[str, list[dict]]:
     """
     Scrub PHI from clinical text while protecting medical eponyms.
@@ -257,6 +258,7 @@ def scrub_phi_safely(
         anonymizer: Presidio AnonymizerEngine.
         language: Language code for analysis.
         score_threshold: Minimum confidence to act on a detection.
+        profile: clinical_note | query | published.
 
     Returns:
         (scrubbed_text, detections) where detections is a list of dicts
@@ -265,14 +267,9 @@ def scrub_phi_safely(
     if not text or not text.strip():
         return text, []
 
-    # All entity types we care about (built-in + Indian custom)
-    entities = [
-        # Built-in Presidio entities
-        "PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "DATE_TIME",
-        "LOCATION", "IP_ADDRESS", "CREDIT_CARD",
-        # Indian custom entities
-        "IN_ABHA", "IN_AADHAAR", "IN_PAN", "IN_MOBILE", "IN_UHID",
-    ]
+    entities = PHI_PROFILES.get(profile)
+    if entities is None:
+        raise ValueError(f"Unknown PHI profile {profile!r}; choose from {sorted(PHI_PROFILES)}")
 
     # Analyze
     results = analyzer.analyze(
@@ -327,6 +324,20 @@ def scrub_phi_safely(
     return anonymized.text, detections
 
 
+_IDENTIFIER_ENTITIES = [
+    "EMAIL_ADDRESS", "PHONE_NUMBER", "IP_ADDRESS", "CREDIT_CARD",
+    "IN_ABHA", "IN_AADHAAR", "IN_PAN", "IN_MOBILE", "IN_UHID",
+]
+
+# Entities scrubbed per text type. Queries keep dates/places (ages, durations matter);
+# published sources only lose structured identifiers.
+PHI_PROFILES: dict[str, list[str]] = {
+    "clinical_note": ["PERSON", "DATE_TIME", "LOCATION", *_IDENTIFIER_ENTITIES],
+    "query": ["PERSON", *_IDENTIFIER_ENTITIES],
+    "published": list(_IDENTIFIER_ENTITIES),
+}
+
+
 _cached_analyzer: Optional[AnalyzerEngine] = None
 _cached_anonymizer: Optional[AnonymizerEngine] = None
 
@@ -339,12 +350,13 @@ def get_phi_scrubber() -> tuple[AnalyzerEngine, AnonymizerEngine]:
     return _cached_analyzer, _cached_anonymizer
 
 
-def scrub_phi(text: str) -> str:
+def scrub_phi(text: str, profile: str = "query") -> str:
     """
     Convenience wrapper to scrub PHI from text using cached engines.
 
     Args:
         text: Clinical query or note text.
+        profile: Entity profile from PHI_PROFILES.
 
     Returns:
         De-identified text string.
@@ -352,6 +364,6 @@ def scrub_phi(text: str) -> str:
     if not text or not text.strip():
         return text
     analyzer, anonymizer = get_phi_scrubber()
-    scrubbed, _ = scrub_phi_safely(text, analyzer, anonymizer)
+    scrubbed, _ = scrub_phi_safely(text, analyzer, anonymizer, profile=profile)
     return scrubbed
 

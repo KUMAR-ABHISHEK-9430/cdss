@@ -251,6 +251,41 @@ class TestPhiScrubber:
         assert "Metformin" in scrubbed
         assert "ICMR" in scrubbed
 
+    def test_published_profile_preserves_literature_text(self, scrubber):
+        """Published sources keep disease names, databases and durations; identifiers still go."""
+        from src.safety.phi_scrubber import scrub_phi_safely
+        analyzer, anonymizer = scrubber
+
+        text = (
+            "Coronavirus disease 2019 (COVID-19) affected surgery. Embase and Web of Science were searched "
+            "until March 2023. Give doxycycline 100 mg twice daily for 7 days. Contact 9876543210."
+        )
+        scrubbed, _ = scrub_phi_safely(text, analyzer, anonymizer, profile="published")
+
+        assert "Coronavirus disease 2019" in scrubbed
+        assert "Web of Science" in scrubbed
+        assert "for 7 days" in scrubbed
+        assert "March 2023" in scrubbed
+        assert "9876543210" not in scrubbed
+
+    def test_query_profile_keeps_age_and_duration(self, scrubber):
+        """Clinician queries keep ages/durations (clinically meaningful) but lose names."""
+        from src.safety.phi_scrubber import scrub_phi_safely
+        analyzer, anonymizer = scrubber
+
+        text = "Rahul Sharma, a 5 year old boy with fever for 3 days: what is the paracetamol dose?"
+        scrubbed, _ = scrub_phi_safely(text, analyzer, anonymizer, profile="query")
+
+        assert "Rahul Sharma" not in scrubbed
+        assert "5 year old" in scrubbed
+        assert "3 days" in scrubbed
+
+    def test_unknown_profile_rejected(self, scrubber):
+        from src.safety.phi_scrubber import scrub_phi_safely
+        analyzer, anonymizer = scrubber
+        with pytest.raises(ValueError):
+            scrub_phi_safely("text", analyzer, anonymizer, profile="nope")
+
 
 # ============================================================================
 # Crypto Signing Tests

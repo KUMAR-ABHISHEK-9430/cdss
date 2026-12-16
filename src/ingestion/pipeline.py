@@ -30,6 +30,9 @@ from src.models.ingestion import ChildChunk, EvidenceTier, ParentChunk
 
 logger = structlog.get_logger(__name__)
 
+# Public, peer-reviewed or statutory sources: scrub structured identifiers only
+PUBLISHED_SOURCE_TYPES = {"stw", "pubmed", "nlem", "cdsco", "who"}
+
 
 @dataclass
 class IngestionRequest:
@@ -47,6 +50,8 @@ class IngestionRequest:
     version: float = 1.0
     supersedes_doc_id: str | None = None
     skip_phi_scrub: bool = False
+    # PHI entity profile; None = "published" for public sources, "clinical_note" otherwise
+    phi_profile: str | None = None
     skip_embedding: bool = False
     dry_run: bool = False  # parse, scrub and chunk only; no database writes
 
@@ -132,13 +137,18 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
                 scrub_phi_safely,
             )
 
+            profile = request.phi_profile or (
+                "published" if request.source_type in PUBLISHED_SOURCE_TYPES else "clinical_note"
+            )
             analyzer, anonymizer = initialize_indian_clinical_anonymizer()
             try:
                 if len(processed_doc.pages) > 1:
                     all_detections = []
                     for page in processed_doc.pages:
                         if page.text.strip():
-                            page.text, page_dets = scrub_phi_safely(page.text, analyzer, anonymizer)
+                            page.text, page_dets = scrub_phi_safely(
+                                page.text, analyzer, anonymizer, profile=profile
+                            )
                             all_detections.extend(page_dets)
                     phi_detections = all_detections
                     # Reconstruct full_text from scrubbed pages to maintain consistency
@@ -146,7 +156,7 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
                     processed_doc.full_text = full_text
                 else:
                     full_text, phi_detections = scrub_phi_safely(
-                        full_text, analyzer, anonymizer,
+                        full_text, analyzer, anonymizer, profile=profile,
                     )
                     if processed_doc.pages:
                         processed_doc.pages[0].text = full_text
