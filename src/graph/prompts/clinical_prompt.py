@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Union
+from typing import Any
 
 from src.models.retrieval import RetrievedParent
 
@@ -27,13 +27,13 @@ warnings and monitoring steps when the evidence states them.
 {REFUSAL_SENTENCE}"""
 
 
-def _field(p: Union[dict[str, Any], RetrievedParent], name: str, default: Any = "") -> Any:
+def _field(p: dict[str, Any] | RetrievedParent, name: str, default: Any = "") -> Any:
     return p.get(name, default) if isinstance(p, dict) else getattr(p, name, default)
 
 
 def construct_clinical_prompt(
     query: str,
-    retrieved_parents: list[Union[dict[str, Any], RetrievedParent]],
+    retrieved_parents: list[dict[str, Any] | RetrievedParent],
 ) -> tuple[str, str]:
     """Return (system_prompt, user_prompt) with the evidence items formatted for citation."""
     blocks: list[str] = []

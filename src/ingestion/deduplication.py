@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import re
-from typing import Optional
 
 import structlog
 
@@ -35,7 +34,7 @@ class ParagraphDeduplicator:
     Tracks and filters paragraph-level content hashes across document ingestions.
     """
 
-    def __init__(self, known_hashes: Optional[set[str]] = None) -> None:
+    def __init__(self, known_hashes: set[str] | None = None) -> None:
         self.known_hashes: set[str] = set(known_hashes) if known_hashes else set()
 
     def add_hash(self, phash: str) -> None:

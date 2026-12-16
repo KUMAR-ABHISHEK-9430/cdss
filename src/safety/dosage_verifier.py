@@ -9,7 +9,7 @@ within the retrieved context text. Zero tolerance for dosage drift.
 from __future__ import annotations
 
 import re
-from typing import Any, Union
+from typing import Any
 
 import structlog
 
@@ -83,7 +83,7 @@ def extract_numerical_tokens(text: str) -> set[str]:
 
 def verify_numerical_and_dosage_exactness(
     claim: str,
-    premises: list[Union[dict[str, Any], Any]],
+    premises: list[dict[str, Any] | Any],
 ) -> bool:
     """
     Verify that all numerical and dosage tokens in the claim exist
@@ -102,7 +102,7 @@ def verify_numerical_and_dosage_exactness(
 
 def audit_numerical_exactness(
     claim: str,
-    premises: list[Union[dict[str, Any], Any]],
+    premises: list[dict[str, Any] | Any],
 ) -> tuple[bool, list[str]]:
     """
     Audit claim against premises and return detailed list of unverified tokens.

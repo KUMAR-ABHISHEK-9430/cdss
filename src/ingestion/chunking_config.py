@@ -59,11 +59,11 @@ Chunking Strategy:
 
     def chunk_section(section_heading: str, section_text: str):
         tokens = count_tokens(section_text)
-        
+
         # 1. Under-sized Section: Merge or treat parent == child
         if tokens < MIN_PARENT_TOKENS:
             return create_single_chunk(section_heading, section_text)
-            
+
         # 2. Over-sized Section: Sub-divide parent into logical blocks
         elif tokens > MAX_PARENT_TOKENS:
             # Split parent into Parent_Part_1, Parent_Part_2 (~1000 tokens each)
@@ -73,7 +73,7 @@ Chunking Strategy:
             )
         else:
             parent_blocks = [(section_heading, section_text)]
-            
+
         # 3. Recursive Child Splitting bounded within each Parent block
         for p_id, (heading, p_text) in enumerate(parent_blocks):
             children = recursive_token_split(

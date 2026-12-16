@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -18,8 +18,8 @@ __all__ = ["build_lexical_query", "sparse_search"]
 def sparse_search(
     query: str,
     top_k: int = 50,
-    store: Optional[PgVectorStore] = None,
-    filters: Optional[dict[str, Any]] = None,
+    store: PgVectorStore | None = None,
+    filters: dict[str, Any] | None = None,
 ) -> list[ScoredChunk]:
     """Return child chunks ranked by full-text relevance."""
     if not query.strip() or not build_lexical_query(query):

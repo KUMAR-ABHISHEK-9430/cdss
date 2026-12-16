@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 from sqlalchemy import text
@@ -28,13 +28,13 @@ def compute_query_hash(query: str) -> str:
 def insert_dlq_record(
     query_text: str,
     failure_reason: str,
-    failure_details: Optional[dict[str, Any]] = None,
-    retrieved_chunks: Optional[list[dict[str, Any]]] = None,
-    max_rerank_score: Optional[float] = None,
-    nli_score: Optional[float] = None,
-    generated_response: Optional[str] = None,
-    session_id: Optional[str] = None,
-    user_id: Optional[str] = None,
+    failure_details: dict[str, Any] | None = None,
+    retrieved_chunks: list[dict[str, Any]] | None = None,
+    max_rerank_score: float | None = None,
+    nli_score: float | None = None,
+    generated_response: str | None = None,
+    session_id: str | None = None,
+    user_id: str | None = None,
     db_session=None,
 ) -> str:
     """

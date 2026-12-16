@@ -15,13 +15,12 @@ to avoid downloading GBs of model weights in CI.
 
 from __future__ import annotations
 
-from datetime import date
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
+from src.ingestion.document_converter import ProcessedDocument
 from src.models.ingestion import EvidenceTier
-
 
 # ============================================================================
 # Document Converter Tests (PubMed XML — no heavy models)
@@ -98,6 +97,7 @@ class TestStwConverter:
 
     def test_parse_stw_json(self, tmp_path):
         import json
+
         from src.ingestion.document_converter import convert_stw_json
 
         sample_data = [
@@ -352,7 +352,7 @@ class TestCryptoSigning:
 class TestChunker:
     """Test hierarchical chunking strategies."""
 
-    def _make_processed_doc(self, full_text: str, pages=None) -> "ProcessedDocument":
+    def _make_processed_doc(self, full_text: str, pages=None) -> ProcessedDocument:
         from src.ingestion.document_converter import PageContent, ProcessedDocument
 
         if pages is None:

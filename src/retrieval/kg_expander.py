@@ -9,7 +9,7 @@ and augment queries with clinical synonyms for improved hybrid recall.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 from sqlalchemy import text
@@ -182,10 +182,9 @@ def expand_query(
         logger.warning("kg_expansion_query_failed", error=str(e), query=query)
         return query, []
 
+    augmented_query = query.strip()
     if synonyms_to_append:
-        augmented_query = f"{query.strip()} {' '.join(synonyms_to_append)}"
-    else:
-        augmented_query = query.strip()
+        augmented_query = f"{augmented_query} {' '.join(synonyms_to_append)}"
 
     logger.info(
         "kg_expansion_completed",

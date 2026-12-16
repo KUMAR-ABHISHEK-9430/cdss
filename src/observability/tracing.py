@@ -10,7 +10,8 @@ from __future__ import annotations
 
 import contextlib
 import time
-from typing import Any, Callable, Generator, Optional
+from collections.abc import Callable, Generator
+from typing import Any
 
 import structlog
 
@@ -22,8 +23,8 @@ _tracer = None
 
 try:
     from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
 
     resource = Resource.create({"service.name": "clinical-rag", "service.version": "1.0.0"})
     provider = TracerProvider(resource=resource)
@@ -43,7 +44,7 @@ def get_tracer():
 @contextlib.contextmanager
 def trace_span(
     name: str,
-    attributes: Optional[dict[str, Any]] = None,
+    attributes: dict[str, Any] | None = None,
 ) -> Generator[Any, None, None]:
     """
     Context manager to record an execution span with latency and attributes.

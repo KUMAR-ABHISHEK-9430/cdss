@@ -16,7 +16,6 @@ Uses PostgreSQL instead of Redis because:
 from __future__ import annotations
 
 import json
-from typing import Optional
 
 import structlog
 from sqlalchemy import text
@@ -83,7 +82,7 @@ def store_parent_chunks(chunks: list[ParentChunk]) -> int:
     return len(chunks)
 
 
-def fetch_parent_chunk(parent_id: str) -> Optional[ParentChunk]:
+def fetch_parent_chunk(parent_id: str) -> ParentChunk | None:
     """
     Retrieve a single parent chunk by its ID.
 

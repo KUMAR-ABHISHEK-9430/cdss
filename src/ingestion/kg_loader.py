@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 from sqlalchemy import text
@@ -17,7 +17,7 @@ logger = structlog.get_logger(__name__)
 DEFAULT_SEED_PATH = PROJECT_ROOT / "data" / "kg" / "seed.json"
 
 
-def read_seed(path: Optional[Path] = None) -> dict[str, Any]:
+def read_seed(path: Path | None = None) -> dict[str, Any]:
     """Read and validate the seed file."""
     seed = json.loads(Path(path or DEFAULT_SEED_PATH).read_text(encoding="utf-8"))
     for key in ("version", "drugs", "conditions"):
@@ -29,7 +29,7 @@ def read_seed(path: Optional[Path] = None) -> dict[str, Any]:
     return seed
 
 
-def load_kg_seed(path: Optional[Path] = None, db_session=None) -> dict[str, int]:
+def load_kg_seed(path: Path | None = None, db_session=None) -> dict[str, int]:
     """Load the seed (idempotent). Returns rows written per table."""
     seed = read_seed(path)
     version = seed["version"]

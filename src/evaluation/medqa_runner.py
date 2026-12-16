@@ -8,14 +8,14 @@ USMLE and Indian FMGE multiple-choice medical examination splits.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
 logger = structlog.get_logger(__name__)
 
 
-def extract_mcq_answer(response_text: str) -> Optional[str]:
+def extract_mcq_answer(response_text: str) -> str | None:
     """
     Extract multiple choice option (A, B, C, D, or E) from model response.
     """
@@ -65,7 +65,7 @@ def evaluate_medqa_predictions(
     correct_count = 0
     detailed_results = []
 
-    for item, pred_text in zip(items, predictions):
+    for item, pred_text in zip(items, predictions, strict=False):
         gold = str(item.get("answer_idx", "")).strip().upper()
         extracted = extract_mcq_answer(pred_text)
         is_correct = (extracted == gold)

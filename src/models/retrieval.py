@@ -7,7 +7,8 @@ cross-encoder reranking, and parent context assembly.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 from src.models.ingestion import EvidenceTier
@@ -21,17 +22,17 @@ class ScoredChunk(BaseModel):
     content: str
     evidence_tier: EvidenceTier = EvidenceTier.TIER_3_RCT
     source_type: str = "guideline"
-    page_number: Optional[int] = None
-    section: Optional[str] = None
-    disease: Optional[str] = None
+    page_number: int | None = None
+    section: str | None = None
+    disease: str | None = None
 
     # Ranking & scoring signals
-    dense_score: Optional[float] = None
-    dense_rank: Optional[int] = None
-    sparse_score: Optional[float] = None
-    sparse_rank: Optional[int] = None
-    rrf_score: Optional[float] = None
-    reranker_score: Optional[float] = None
+    dense_score: float | None = None
+    dense_rank: int | None = None
+    sparse_score: float | None = None
+    sparse_rank: int | None = None
+    rrf_score: float | None = None
+    reranker_score: float | None = None
     final_score: float = 0.0  # Weighted by evidence tier
 
 
@@ -42,11 +43,11 @@ class RetrievedParent(BaseModel):
     content: str
     token_count: int
     page_numbers: list[int] = Field(default_factory=list)
-    section_title: Optional[str] = None
+    section_title: str | None = None
     evidence_tier: EvidenceTier
     citation_tag: str
-    source_filename: Optional[str] = None
-    sha256_hash: Optional[str] = None
+    source_filename: str | None = None
+    sha256_hash: str | None = None
     matched_children: list[ScoredChunk] = Field(default_factory=list)
     final_score: float = 0.0
 
@@ -54,7 +55,7 @@ class RetrievedParent(BaseModel):
 class RetrievalResult(BaseModel):
     """Complete structured output from the hybrid retrieval pipeline."""
     query: str
-    augmented_query: Optional[str] = None
+    augmented_query: str | None = None
     expanded_entities: list[dict[str, Any]] = Field(default_factory=list)
     parents: list[RetrievedParent] = Field(default_factory=list)
     top_children: list[ScoredChunk] = Field(default_factory=list)

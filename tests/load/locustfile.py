@@ -7,6 +7,7 @@ Validates that P95 response latency is < 3.0 seconds under load.
 """
 
 import random
+
 from locust import HttpUser, between, task
 
 CLINICAL_QUERY_POOL = [

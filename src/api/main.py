@@ -40,6 +40,7 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
+
     from src.config import settings
 
     uvicorn.run(

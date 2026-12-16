@@ -7,7 +7,7 @@ the clinical LLM client using deterministic sampling (temperature=0.0).
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -20,7 +20,7 @@ logger = structlog.get_logger(__name__)
 
 async def generation_node(
     state: ClinicalGraphState,
-    llm_client: Optional[ClinicalLLMClient] = None,
+    llm_client: ClinicalLLMClient | None = None,
 ) -> dict[str, Any]:
     """
     LangGraph Node 4: Grounded Generation.

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Optional
+from typing import Any
 
 import structlog
 from sqlalchemy import text
@@ -37,9 +38,9 @@ class ChunkRow:
     content: str
     evidence_tier: int
     source_type: str
-    page_number: Optional[int]
-    section: Optional[str]
-    disease: Optional[str]
+    page_number: int | None
+    section: str | None
+    disease: str | None
     score: float
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -57,7 +58,7 @@ def build_lexical_query(query: str) -> str:
     return " | ".join(f"({r})" if "<->" in r else r for r in rendered if r)
 
 
-def _where_clause(filters: Optional[dict[str, Any]], params: dict[str, Any]) -> str:
+def _where_clause(filters: dict[str, Any] | None, params: dict[str, Any]) -> str:
     clauses = ["c.is_active = TRUE"]
     for key, value in (filters or {}).items():
         if key not in _FILTERABLE_COLUMNS:
@@ -102,7 +103,7 @@ _SELECT_COLUMNS = (
 class PgVectorStore:
     """Data access for the child_chunks table."""
 
-    def __init__(self, engine: Optional[Engine] = None) -> None:
+    def __init__(self, engine: Engine | None = None) -> None:
         if engine is None:
             from src.infra.database import engine as default_engine
 
@@ -187,8 +188,8 @@ class PgVectorStore:
         self,
         query_vector: list[float],
         top_k: int = 50,
-        filters: Optional[dict[str, Any]] = None,
-        ef_search: Optional[int] = None,
+        filters: dict[str, Any] | None = None,
+        ef_search: int | None = None,
     ) -> list[ChunkRow]:
         """Cosine similarity search (score = 1 - cosine distance)."""
         params: dict[str, Any] = {"qvec": to_pgvector_literal(query_vector), "k": top_k}
@@ -211,7 +212,7 @@ class PgVectorStore:
         self,
         query: str,
         top_k: int = 50,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> list[ChunkRow]:
         """Full-text search ranked by ts_rank_cd."""
         tsquery = build_lexical_query(query)
@@ -243,7 +244,7 @@ class PgVectorStore:
         return dict(row)
 
 
-def verify_vector_store(store: Optional[PgVectorStore] = None) -> dict[str, Any]:
+def verify_vector_store(store: PgVectorStore | None = None) -> dict[str, Any]:
     """Return pgvector version and store counts."""
     store = store or get_vector_store()
     with store.engine.connect() as conn:
@@ -255,7 +256,7 @@ def verify_vector_store(store: Optional[PgVectorStore] = None) -> dict[str, Any]
     return info
 
 
-_default_store: Optional[PgVectorStore] = None
+_default_store: PgVectorStore | None = None
 
 
 def get_vector_store() -> PgVectorStore:

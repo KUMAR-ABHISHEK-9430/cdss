@@ -17,10 +17,9 @@ Medical Eponym Protection:
 from __future__ import annotations
 
 import re
-from typing import Optional
 
 import structlog
-from presidio_analyzer import AnalyzerEngine, PatternRecognizer, Pattern, RecognizerResult
+from presidio_analyzer import AnalyzerEngine, Pattern, PatternRecognizer, RecognizerResult
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig
 
@@ -167,7 +166,9 @@ def _build_uhid_recognizer() -> PatternRecognizer:
 # Public API
 # ---------------------------------------------------------------------------
 
-def initialize_indian_clinical_anonymizer(model_name: str = "en_core_web_sm") -> tuple[AnalyzerEngine, AnonymizerEngine]:
+def initialize_indian_clinical_anonymizer(
+    model_name: str = "en_core_web_sm",
+) -> tuple[AnalyzerEngine, AnonymizerEngine]:
     """
     Build a Presidio analyzer pre-loaded with Indian PHI recognizers
     and an anonymizer engine.
@@ -338,8 +339,8 @@ PHI_PROFILES: dict[str, list[str]] = {
 }
 
 
-_cached_analyzer: Optional[AnalyzerEngine] = None
-_cached_anonymizer: Optional[AnonymizerEngine] = None
+_cached_analyzer: AnalyzerEngine | None = None
+_cached_anonymizer: AnonymizerEngine | None = None
 
 
 def get_phi_scrubber() -> tuple[AnalyzerEngine, AnonymizerEngine]:

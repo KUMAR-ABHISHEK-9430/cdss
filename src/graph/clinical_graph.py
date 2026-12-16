@@ -7,7 +7,7 @@ Assembles the asynchronous StateGraph connecting:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 from langgraph.graph import END, StateGraph
@@ -47,9 +47,9 @@ def route_after_audit(state: ClinicalGraphState) -> str:
 
 
 def build_clinical_graph(
-    llm_client: Optional[ClinicalLLMClient] = None,
-    retrieval_override: Optional[RetrievalResult] = None,
-    mock_nli_score: Optional[float] = None,
+    llm_client: ClinicalLLMClient | None = None,
+    retrieval_override: RetrievalResult | None = None,
+    mock_nli_score: float | None = None,
 ) -> Any:
     """
     Build and compile the clinical decision support StateGraph.
@@ -138,9 +138,9 @@ def get_clinical_graph() -> Any:
 
 async def run_clinical_query(
     query: str,
-    session_id: Optional[str] = None,
-    user_id: Optional[str] = None,
-    graph: Optional[Any] = None,
+    session_id: str | None = None,
+    user_id: str | None = None,
+    graph: Any | None = None,
 ) -> ClinicalGraphState:
     """
     Main asynchronous execution entry point for clinical query answering.

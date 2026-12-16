@@ -8,14 +8,14 @@ Target answers are ternary decisions: 'yes', 'no', or 'maybe'.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
 logger = structlog.get_logger(__name__)
 
 
-def extract_pubmedqa_decision(response_text: str) -> Optional[str]:
+def extract_pubmedqa_decision(response_text: str) -> str | None:
     """
     Extract ternary decision ('yes', 'no', or 'maybe') from model output.
     """
@@ -55,7 +55,7 @@ def evaluate_pubmedqa_predictions(
         "maybe": {"total": 0, "correct": 0},
     }
 
-    for item, pred in zip(items, predictions):
+    for item, pred in zip(items, predictions, strict=False):
         gold = str(item.get("final_decision", "")).strip().lower()
         extracted = extract_pubmedqa_decision(pred)
 

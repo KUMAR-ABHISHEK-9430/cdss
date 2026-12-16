@@ -17,7 +17,7 @@ Tests:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,11 +33,10 @@ from src.graph.nodes.input_guardrail import (
 from src.graph.state import ClinicalGraphState
 from src.llm.client import ClinicalLLMClient
 from src.models.ingestion import EvidenceTier
-from src.models.retrieval import RetrievalResult, RetrievedParent, ScoredChunk
+from src.models.retrieval import RetrievalResult, RetrievedParent
 from src.safety.citation_validator import (
     audit_citations,
     extract_citation_ids,
-    verify_source_citations,
 )
 from src.safety.dosage_verifier import (
     audit_numerical_exactness,
@@ -45,7 +44,6 @@ from src.safety.dosage_verifier import (
     verify_numerical_and_dosage_exactness,
 )
 from src.safety.nli_checker import audit_nli_entailment, extractive_support, split_into_claims, window_premise
-
 
 # ===========================================================================
 # 1. Verbatim Dosage & Numerical Exactness Tests

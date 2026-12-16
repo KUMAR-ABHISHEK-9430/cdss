@@ -14,7 +14,6 @@ Memory Strategy:
 from __future__ import annotations
 
 import math
-from typing import Optional
 
 import structlog
 
@@ -38,7 +37,7 @@ class CrossEncoderRerankerService:
     Manages the lifecycle of the CrossEncoder reranking model.
     """
 
-    def __init__(self, model_name: Optional[str] = None) -> None:
+    def __init__(self, model_name: str | None = None) -> None:
         self.model_name = model_name or settings.models.reranker_model
         self._model = None
 
@@ -107,7 +106,7 @@ class CrossEncoderRerankerService:
         raw_list = [float(s) for s in raw_scores]
         has_logits = any(s < 0.0 or s > 1.0 for s in raw_list)
 
-        for chunk, raw_score in zip(candidates, raw_list):
+        for chunk, raw_score in zip(candidates, raw_list, strict=True):
             chunk.reranker_score = _sigmoid(raw_score) if has_logits else raw_score
 
         # Sort descending by reranker_score
@@ -127,7 +126,7 @@ class CrossEncoderRerankerService:
 
 
 # Global instance
-_reranker_service: Optional[CrossEncoderRerankerService] = None
+_reranker_service: CrossEncoderRerankerService | None = None
 
 
 def get_reranker_service() -> CrossEncoderRerankerService:
@@ -141,7 +140,7 @@ def get_reranker_service() -> CrossEncoderRerankerService:
 def rerank_candidates(
     query: str,
     candidates: list[ScoredChunk],
-    service: Optional[CrossEncoderRerankerService] = None,
+    service: CrossEncoderRerankerService | None = None,
     auto_unload: bool = False,
 ) -> list[ScoredChunk]:
     """

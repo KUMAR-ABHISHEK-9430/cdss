@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 import structlog
 
@@ -20,7 +21,7 @@ FALLBACK_TEXT = "Unable to generate response due to inference service unavailabi
 class LLMResponse:
     """Standardized response from the LLM client."""
 
-    def __init__(self, text: str, model: str, raw_response: Optional[dict] = None) -> None:
+    def __init__(self, text: str, model: str, raw_response: dict | None = None) -> None:
         self.text = text
         self.model = model
         self.raw_response = raw_response or {}
@@ -125,7 +126,7 @@ _hf_models: dict[str, HFChatModel] = {}
 _hf_models_lock = threading.Lock()
 
 
-def get_hf_model(model_name: Optional[str] = None) -> HFChatModel:
+def get_hf_model(model_name: str | None = None) -> HFChatModel:
     """Process-wide cache of HF chat models."""
     name = model_name or settings.llm.model
     with _hf_models_lock:
@@ -144,13 +145,13 @@ class ClinicalLLMClient:
 
     def __init__(
         self,
-        backend: Optional[str] = None,
-        model: Optional[str] = None,
-        base_url: Optional[str] = None,
-        api_key: Optional[str] = None,
-        mock_generator: Optional[Callable[[str, str], str]] = None,
-        timeout: Optional[int] = None,
-        max_retries: Optional[int] = None,
+        backend: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        mock_generator: Callable[[str, str], str] | None = None,
+        timeout: int | None = None,
+        max_retries: int | None = None,
     ) -> None:
         self.backend = (backend or settings.llm.backend).lower()
         self.model = model or settings.llm.model
@@ -165,7 +166,7 @@ class ClinicalLLMClient:
         prompt: str,
         system_prompt: str = "",
         temperature: float = 0.0,
-        max_tokens: Optional[int] = None,
+        max_tokens: int | None = None,
     ) -> LLMResponse:
         """Generate an answer. Errors return FALLBACK_TEXT, which the audit sends to the DLQ."""
         if self.mock_generator is not None:
@@ -199,11 +200,12 @@ class ClinicalLLMClient:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         payload = {"model": self.model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
 
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
         async with httpx.AsyncClient(timeout=self.timeout) as http:
             for attempt in range(self.max_retries + 1):
                 try:
-                    resp = await http.post(f"{self.base_url.rstrip('/')}/chat/completions", json=payload, headers=headers)
+                    url = f"{self.base_url.rstrip('/')}/chat/completions"
+                    resp = await http.post(url, json=payload, headers=headers)
                     resp.raise_for_status()
                     data = resp.json()
                     return LLMResponse(
@@ -218,7 +220,7 @@ class ClinicalLLMClient:
 
 
 # Default singleton client
-_default_llm_client: Optional[ClinicalLLMClient] = None
+_default_llm_client: ClinicalLLMClient | None = None
 
 
 def get_llm_client() -> ClinicalLLMClient:
@@ -229,7 +231,7 @@ def get_llm_client() -> ClinicalLLMClient:
     return _default_llm_client
 
 
-def set_mock_llm_generator(generator: Optional[Callable[[str, str], str]]) -> None:
+def set_mock_llm_generator(generator: Callable[[str, str], str] | None) -> None:
     """Set global mock generator for testing."""
     client = get_llm_client()
     client.mock_generator = generator

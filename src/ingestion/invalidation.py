@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 
 import structlog
 from sqlalchemy import text
@@ -24,7 +23,7 @@ def _run(db_session, fn):
 
 def soft_invalidate_document(
     document_id: str,
-    store: Optional[PgVectorStore] = None,
+    store: PgVectorStore | None = None,
     db_session=None,
 ) -> int:
     """Deactivate a document's ledger row and chunks. Returns chunks deactivated."""
@@ -60,7 +59,7 @@ def soft_invalidate_document(
 
 def hard_prune_expired_documents(
     retention_days: int = 90,
-    store: Optional[PgVectorStore] = None,
+    store: PgVectorStore | None = None,
     db_session=None,
 ) -> int:
     """Delete chunks/parents of documents inactive for retention_days.
@@ -122,8 +121,8 @@ def hard_prune_expired_documents(
 
 def process_superseded_document(
     new_doc_id: str,
-    supersedes_doc_id: Optional[str],
-    store: Optional[PgVectorStore] = None,
+    supersedes_doc_id: str | None,
+    store: PgVectorStore | None = None,
     db_session=None,
 ) -> bool:
     """Soft-invalidate the document that new_doc_id supersedes."""

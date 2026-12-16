@@ -7,7 +7,7 @@ clinical safety cutoff (rerank_score_threshold = 0.65).
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -21,7 +21,7 @@ logger = structlog.get_logger(__name__)
 
 async def retrieval_node(
     state: ClinicalGraphState,
-    retrieval_override: Optional[RetrievalResult] = None,
+    retrieval_override: RetrievalResult | None = None,
 ) -> dict[str, Any]:
     """
     LangGraph Node 2: Hybrid Retrieval & Reranking.

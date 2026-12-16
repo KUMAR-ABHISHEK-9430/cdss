@@ -14,18 +14,16 @@ Tests:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from src.config import settings
 from src.infra.vector_store import ChunkRow, build_lexical_query, to_pgvector_literal
 from src.models.ingestion import EvidenceTier, ParentChunk
-from src.models.retrieval import RetrievalResult, RetrievedParent, ScoredChunk
+from src.models.retrieval import RetrievalResult, ScoredChunk
 from src.retrieval.dense_search import dense_search
 from src.retrieval.evidence_scoring import (
     EVIDENCE_TIER_WEIGHTS,
-    get_tier_weight,
     score_evidence_tiers,
 )
 from src.retrieval.kg_expander import _extract_candidate_terms, expand_query
@@ -33,15 +31,13 @@ from src.retrieval.parent_fetcher import (
     fetch_and_assemble_parents,
     format_citation_tag,
 )
-from src.retrieval.pipeline import RetrievalPipeline, retrieve
+from src.retrieval.pipeline import RetrievalPipeline
 from src.retrieval.reranker import (
     CrossEncoderRerankerService,
     _sigmoid,
-    rerank_candidates,
 )
 from src.retrieval.rrf_fusion import fuse_dense_and_sparse
 from src.retrieval.sparse_search import sparse_search
-
 
 # ===========================================================================
 # 1. Dense Search Tests
@@ -55,7 +51,8 @@ def test_dense_search_empty_query():
     assert result_spaces == []
 
 
-def _row(chunk_id, parent_id, document_id, content, tier=1, source="stw", page=None, section=None, disease=None, score=0.5):
+def _row(chunk_id, parent_id, document_id, content, tier=1, source="stw",
+         page=None, section=None, disease=None, score=0.5):
     return ChunkRow(
         chunk_id=chunk_id, parent_id=parent_id, document_id=document_id, content=content,
         evidence_tier=tier, source_type=source, page_number=page, section=section,

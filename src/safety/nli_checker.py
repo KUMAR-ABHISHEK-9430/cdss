@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
-from typing import Any, Optional, Union
+from typing import Any
 
 import structlog
 
@@ -93,7 +93,7 @@ def window_premise(text: str, size: int = WINDOW_WORDS, overlap: int = WINDOW_OV
     return windows
 
 
-def _premise_text(p: Union[dict[str, Any], Any]) -> str:
+def _premise_text(p: dict[str, Any] | Any) -> str:
     if isinstance(p, dict):
         return p.get("content", "") or ""
     if hasattr(p, "content"):
@@ -104,7 +104,7 @@ def _premise_text(p: Union[dict[str, Any], Any]) -> str:
 class NLICheckerService:
     """Lazy-loaded NLI cross-encoder."""
 
-    def __init__(self, model_name: Optional[str] = None) -> None:
+    def __init__(self, model_name: str | None = None) -> None:
         self.model_name = model_name or settings.models.nli_model
         self._model = None
         self._tokenizer = None
@@ -170,7 +170,7 @@ class NLICheckerService:
         return max(self.score_pairs([(w, claim) for w in windows]))
 
 
-_global_nli_service: Optional[NLICheckerService] = None
+_global_nli_service: NLICheckerService | None = None
 
 
 def get_nli_service() -> NLICheckerService:
@@ -183,10 +183,10 @@ def get_nli_service() -> NLICheckerService:
 
 def audit_nli_entailment(
     claim_text: str,
-    premises: list[Union[dict[str, Any], Any]],
-    threshold: Optional[float] = None,
-    service: Optional[NLICheckerService] = None,
-    mock_score: Optional[float] = None,
+    premises: list[dict[str, Any] | Any],
+    threshold: float | None = None,
+    service: NLICheckerService | None = None,
+    mock_score: float | None = None,
 ) -> tuple[bool, float, list[dict[str, Any]]]:
     """Return (passed, min claim score, per-claim evaluations)."""
     cutoff = threshold if threshold is not None else settings.thresholds.nli_entailment_threshold

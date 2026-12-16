@@ -9,7 +9,7 @@ parent documents.
 from __future__ import annotations
 
 import re
-from typing import Any, Union
+from typing import Any
 
 import structlog
 
@@ -30,7 +30,7 @@ def extract_citation_ids(text: str) -> list[str]:
     return [m.strip() for m in matches]
 
 
-def get_authorized_source_ids(valid_parents: list[Union[dict[str, Any], Any]]) -> set[str]:
+def get_authorized_source_ids(valid_parents: list[dict[str, Any] | Any]) -> set[str]:
     """Extract set of valid source identifiers from retrieved parents."""
     authorized: set[str] = set()
 
@@ -58,7 +58,7 @@ def get_authorized_source_ids(valid_parents: list[Union[dict[str, Any], Any]]) -
     return authorized
 
 
-def _authorized_document_ids(valid_parents: list[Union[dict[str, Any], Any]]) -> set[str]:
+def _authorized_document_ids(valid_parents: list[dict[str, Any] | Any]) -> set[str]:
     ids: set[str] = set()
     for p in valid_parents:
         doc_id = p.get("document_id", "") if isinstance(p, dict) else getattr(p, "document_id", "")
@@ -69,7 +69,7 @@ def _authorized_document_ids(valid_parents: list[Union[dict[str, Any], Any]]) ->
 
 def audit_citations(
     claim: str,
-    valid_parents: list[Union[dict[str, Any], Any]],
+    valid_parents: list[dict[str, Any] | Any],
 ) -> tuple[bool, dict[str, Any]]:
     """
     Audit citations in the generated claim.
@@ -131,7 +131,7 @@ def audit_citations(
 
 def verify_source_citations(
     claim: str,
-    valid_parents: list[Union[dict[str, Any], Any]],
+    valid_parents: list[dict[str, Any] | Any],
 ) -> bool:
     """Convenience boolean check for citation validity."""
     passed, _ = audit_citations(claim, valid_parents)

@@ -11,12 +11,10 @@ Implements the "Child retrieves, Parent answers" pattern:
 
 from __future__ import annotations
 
-from typing import Optional
-
 import structlog
 
 from src.ingestion.parent_store import fetch_parent_chunks_batch
-from src.models.ingestion import EvidenceTier, ParentChunk
+from src.models.ingestion import ParentChunk
 from src.models.retrieval import RetrievedParent, ScoredChunk
 
 logger = structlog.get_logger(__name__)
@@ -25,8 +23,8 @@ logger = structlog.get_logger(__name__)
 def format_citation_tag(
     source_type: str,
     document_id: str,
-    section_title: Optional[str] = None,
-    page_numbers: Optional[list[int]] = None,
+    section_title: str | None = None,
+    page_numbers: list[int] | None = None,
 ) -> str:
     """
     Format standard citation string:
@@ -55,7 +53,7 @@ def format_citation_tag(
 
 def fetch_and_assemble_parents(
     top_children: list[ScoredChunk],
-    parent_map_override: Optional[dict[str, ParentChunk]] = None,
+    parent_map_override: dict[str, ParentChunk] | None = None,
 ) -> list[RetrievedParent]:
     """
     Fetch parent chunks for winning child chunks and construct RetrievedParent models.

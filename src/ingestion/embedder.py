@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import structlog
 
 from src.config import settings
@@ -103,7 +101,7 @@ class EmbeddingService:
         dense_vectors = self.embed_texts(texts, batch_size)
 
         results = []
-        for chunk, dense_vec in zip(chunks, dense_vectors):
+        for chunk, dense_vec in zip(chunks, dense_vectors, strict=True):
             metadata = chunk.metadata.model_dump()
             metadata["evidence_tier"] = int(chunk.metadata.evidence_tier)
             results.append({
@@ -130,7 +128,7 @@ def upsert_chunks(embedded_chunks: list[dict], batch_size: int = 200, store=None
     return store.upsert_chunks(embedded_chunks, batch_size=batch_size)
 
 
-_default_service: Optional[EmbeddingService] = None
+_default_service: EmbeddingService | None = None
 
 
 def get_embedding_service() -> EmbeddingService:

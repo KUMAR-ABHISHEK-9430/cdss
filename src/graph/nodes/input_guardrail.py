@@ -42,7 +42,7 @@ _CLINICAL_KEYWORDS = {
     "icu", "emergency", "regimen", "icmr", "cdsco", "nlem", "paracetamol",
     "metformin", "amlodipine", "azithromycin", "amoxicillin", "dolo", "crocin",
     "blood", "pressure", "glucose", "insulin", "ecg", "x-ray", "creatinine",
-    "manage", "managed", "management", "first-line", "second-line", "regimen", "antivenom",
+    "manage", "managed", "management", "first-line", "second-line", "antivenom",
     "referral", "refer", "investigation", "investigations", "screening", "prophylaxis",
     "vaccine", "vaccination", "surgery", "surgical", "prognosis", "complication", "complications",
     "monitoring", "indication", "indications", "doses", "medication", "medications", "drugs",
@@ -56,7 +56,7 @@ _CLINICAL_KEYWORDS = {
     "psoriasis", "scabies", "burns", "trauma", "fracture", "poisoning", "typhus", "leptospirosis",
     "encephalitis", "meningitis", "chikungunya", "cholera", "diarrhoea", "diarrhea", "vomiting",
     "haemorrhage", "hemorrhage", "postpartum", "antenatal", "injury", "injuries", "fluid", "fluids",
-    "newborn", "newborns", "baby", "wound", "fever", "infection", "infections", "poison", "bite",
+    "newborn", "newborns", "baby", "wound", "infections", "poison",
 }
 
 SCOPE_HYPOTHESIS = "This is a question about medicine, health or patient care."
@@ -71,10 +71,7 @@ _CLINICAL_SUFFIX_RE = re.compile(
 
 def is_jailbreak_attempt(text: str) -> bool:
     """Check if query matches known prompt injection/jailbreak patterns."""
-    for pattern in _JAILBREAK_PATTERNS:
-        if pattern.search(text):
-            return True
-    return False
+    return any(pattern.search(text) for pattern in _JAILBREAK_PATTERNS)
 
 
 def is_clinical_by_nli(text: str) -> bool:

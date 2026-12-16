@@ -9,7 +9,7 @@ Includes a graceful no-op mode when Langfuse credentials are not provided.
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -59,15 +59,15 @@ class ClinicalTelemetryLogger:
         self,
         query: str,
         answer: str,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
         max_rerank_score: float = 0.0,
         grounding_score: float = 0.0,
         audit_passed: bool = True,
-        dlq_reason: Optional[str] = None,
+        dlq_reason: str | None = None,
         latency_ms: float = 0.0,
-        metadata: Optional[dict[str, Any]] = None,
-    ) -> Optional[str]:
+        metadata: dict[str, Any] | None = None,
+    ) -> str | None:
         """
         Log an end-to-end clinical query trace with quality metrics.
 

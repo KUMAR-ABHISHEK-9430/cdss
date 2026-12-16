@@ -12,8 +12,6 @@ Evaluates candidates against the clinical safety cutoff (rerank_score_threshold 
 
 from __future__ import annotations
 
-from typing import Optional
-
 import structlog
 
 from src.config import settings
@@ -38,8 +36,8 @@ def get_tier_weight(tier: EvidenceTier) -> float:
 
 def score_evidence_tiers(
     candidates: list[ScoredChunk],
-    top_k: Optional[int] = None,
-    threshold: Optional[float] = None,
+    top_k: int | None = None,
+    threshold: float | None = None,
 ) -> tuple[list[ScoredChunk], bool, float]:
     """
     Apply evidence hierarchy multipliers, sort by final clinical score,

@@ -4,7 +4,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import List, Set
+
 import httpx
 from bs4 import BeautifulSoup
 
@@ -48,7 +48,7 @@ def clean_medical_topic(raw_text: str) -> str:
     # Remove PDF extensions and numbering
     text = re.sub(r"\.pdf$", "", raw_text, flags=re.IGNORECASE)
     text = re.sub(r"^\d+[\.\-_)\s]+", "", text)
-    
+
     # Strip common administrative phrases from STW titles
     boilerplate_patterns = [
         r"standard\s+treatment\s+workflow(s)?(\s+for)?",
@@ -61,17 +61,17 @@ def clean_medical_topic(raw_text: str) -> str:
     ]
     for pattern in boilerplate_patterns:
         text = re.sub(pattern, "", text, flags=re.IGNORECASE)
-    
+
     # Clean whitespace and trailing punctuation
     text = re.sub(r"[\(\[\{].*?[\)\]\}]", "", text)  # remove parenthesized codes
     text = re.sub(r"[_\-]+", " ", text)
     return text.strip()
 
 
-def scrape_icmr_stw_topics() -> List[str]:
+def scrape_icmr_stw_topics() -> list[str]:
     """Scrapes active STW topic names directly from the official ICMR portal."""
     print(f"[*] Accessing ICMR portal: {ICMR_STW_URL}")
-    extracted_topics: Set[str] = set()
+    extracted_topics: set[str] = set()
 
     try:
         response = httpx.get(ICMR_STW_URL, headers=HEADERS, timeout=20, follow_redirects=True)
@@ -82,7 +82,7 @@ def scrape_icmr_stw_topics() -> List[str]:
         for link in soup.find_all("a", href=True):
             href = link["href"]
             title = link.get_text(strip=True)
-            
+
             if re.search(r"\.pdf$", href, re.I) or "stw" in href.lower():
                 cleaned = clean_medical_topic(title)
                 if len(cleaned) > 3 and not re.search(r"^(download|view|click|here|home|about)", cleaned, re.I):
@@ -91,7 +91,8 @@ def scrape_icmr_stw_topics() -> List[str]:
         # 2. Search tables and list items
         for item in soup.select("table td, ul li"):
             text = item.get_text(strip=True)
-            if re.search(r"(sepsis|fever|syndrome|shock|poisoning|infection|disease|diabetes|hypertension)", text, re.I):
+            clinical_words = r"(sepsis|fever|syndrome|shock|poisoning|infection|disease|diabetes|hypertension)"
+            if re.search(clinical_words, text, re.I):
                 cleaned = clean_medical_topic(text)
                 if 4 < len(cleaned) < 60:
                     extracted_topics.add(cleaned)
@@ -105,7 +106,7 @@ def scrape_icmr_stw_topics() -> List[str]:
 
 
 # ================= 2. PubMed Central (PMC) Harvester =================
-def search_pmc_for_topic(topic: str, max_results: int) -> List[str]:
+def search_pmc_for_topic(topic: str, max_results: int) -> list[str]:
     """Queries NCBI ESearch for high-evidence human clinical trials matching the topic."""
     # Query strictly filters for:
     # 1. Human studies
@@ -117,7 +118,8 @@ def search_pmc_for_topic(topic: str, max_results: int) -> List[str]:
         f'("{topic}"[Title/Abstract]) '
         f'AND ("2016/01/01"[Date - Publication] : "2026/12/31"[Date - Publication]) '
         f'AND Humans[Mesh] '
-        f'AND (Practice Guideline[ptyp] OR Systematic Review[ptyp] OR Meta-Analysis[ptyp] OR Randomized Controlled Trial[ptyp]) '
+        f'AND (Practice Guideline[ptyp] OR Systematic Review[ptyp] '
+        f'OR Meta-Analysis[ptyp] OR Randomized Controlled Trial[ptyp]) '
         f'AND open access[filter] '
         f'AND English[lang]'
     )
@@ -154,7 +156,7 @@ def download_pmc_xml(pmc_id: str, destination_path: Path) -> bool:
     try:
         resp = httpx.get(NCBI_EFETCH_URL, params=params, headers=HEADERS, timeout=30)
         resp.raise_for_status()
-        
+
         # Verify valid XML was returned
         if "<article" not in resp.text:
             return False
@@ -174,7 +176,148 @@ def sanitize_filename(name: str) -> str:
 
 def main():
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    topics = ["Atrial Fibrillation","Bradyarrythimas","Heart failure","NSTEMI","Stable angina","STEMI","Acute Rhinosinusitis","Chronic Rhinosinusitis","Epistaxis","Hearing Impairment","Neck Space Infection","Otorrhoea","Pharyngitis and Sore Throat","Acute Kidney Injury","Chronic Kidney Disease","Glomerular Diseases","Urinary Tract Infection","Hemodialysis","Peritoneal Dialysis","Acute paralysis","Dementia","Epilepsy","Headache","Neuro-infections","Stroke","Antenatal Diagnosis and Management","Dilatation & Curettage","Fibroids and polyps","Heavy menstrual bleeding","Hysterectomy","Post partum haemorrhage","Acute Encephalitis Syndrome","Dengue fever","Diarrhea","Fever in Children","Sepsis","Severe Acute Malnutrition","Severe pneumonia","Alcohol Use Disorder","Anxiety and OCD","Child and Adolescent Behavioral Disorders","Child and Adolescent Developmental Disorders","Child and Adolescent Emotional Disorders","Depression","Psychotic Disorders","Somatoform Disorders","Asthma","Chronic Obstructive Pulmonary Disease","Respiratory failure","Gross hematuria","Male infertility","Renal & Ureteric Stones","Scrotal swelling","Adult Abdominal Tuberculosis","Adult Lymph Node Tuberculosis","Adult Musculoskeletal Tuberculosis","Adult Pericardial Tuberculosis","Adult Pleural Tuberculosis","Adult Tubercular Meningitis","Cutaneous Tuberculosis","Female Genital Tuberculosis","Genitourinary Tuberculosis","Intraocular Tuberculosis","Intraocular Tuberculosis","ATT Hepatitis","Microbiological Workup for Adult Extrapulmonary TB","Paediatric Abdominal Tuberculosis","Paediatric Intrathoracic Tuberculosis","Paediatric Lymph node Tuberculosis","Paediatric Osteoarticular Tuberculosis","Paediatric Tubercular Meningitis","Acne Roseacea","Alopecia","Bacterial skin Infections","Cutaneous adverse drug reactions","Dermatophytosis","Eczema/Dermatitis","Immunobullous dermatoses","Psoriasis","Rationale use of Topical Steroids","Scabies","Urticaria","Varicella","Herpes","Vitiligo","Diabetic Ketoacidosis","Fragility Fractures","Hyponatremia","Hypothyroidism","Gastrointestinal Bleed","Jaundice","Liver failure","Appendicitis","Common Bile Duct Stone","Diabetic Foot","Gall Stone Disease","Ventral Hernia","Sickle Cell Disease","Haemolytic Anaemia","Female Infertility","Infertility","Neonatal Triage","Neonatal Hypoglycemia","Neonatal Seizures","Neonatal Jaundice","Respiratory Distress in Neonates","Breast Cancer","Oral and Lip Cancer","Lung Cancer","Cataract","Diabetic Retinopathy","Glaucoma","Glaucoma","Supracondylar fracture of Humerus in Children","Orthopaedics ","Acute Scrotum","Congenital Hernia","Constipation","Empyema","Undescended Testes","Acute Limb Ischemia","Chest Trauma","Chronic Lower Limb Ischemia","Surgical Management of Coronary Artery Disease","Surgical Management of Coronary Artery Disease","Head Injury","Spinal Injury","Ankle Fractures","Distal Femur Fractures","Fracture Distal End Radius","Fracture Neck of Femur","Hip Osteoarthritis","Intertrochanteric Femoral Fractures","Lower Back Pain","Neck Pain","Tibial Plateau Fractures","Tachyarrhythmias","Left to Right Shunt Lesions", "Hypertension","Community Acquired Pneumonia"]
+    topics = [
+        "Atrial Fibrillation",
+        "Bradyarrythimas",
+        "Heart failure",
+        "NSTEMI",
+        "Stable angina",
+        "STEMI",
+        "Acute Rhinosinusitis",
+        "Chronic Rhinosinusitis",
+        "Epistaxis",
+        "Hearing Impairment",
+        "Neck Space Infection",
+        "Otorrhoea",
+        "Pharyngitis and Sore Throat",
+        "Acute Kidney Injury",
+        "Chronic Kidney Disease",
+        "Glomerular Diseases",
+        "Urinary Tract Infection",
+        "Hemodialysis",
+        "Peritoneal Dialysis",
+        "Acute paralysis",
+        "Dementia",
+        "Epilepsy",
+        "Headache",
+        "Neuro-infections",
+        "Stroke",
+        "Antenatal Diagnosis and Management",
+        "Dilatation & Curettage",
+        "Fibroids and polyps",
+        "Heavy menstrual bleeding",
+        "Hysterectomy",
+        "Post partum haemorrhage",
+        "Acute Encephalitis Syndrome",
+        "Dengue fever",
+        "Diarrhea",
+        "Fever in Children",
+        "Sepsis",
+        "Severe Acute Malnutrition",
+        "Severe pneumonia",
+        "Alcohol Use Disorder",
+        "Anxiety and OCD",
+        "Child and Adolescent Behavioral Disorders",
+        "Child and Adolescent Developmental Disorders",
+        "Child and Adolescent Emotional Disorders",
+        "Depression",
+        "Psychotic Disorders",
+        "Somatoform Disorders",
+        "Asthma",
+        "Chronic Obstructive Pulmonary Disease",
+        "Respiratory failure",
+        "Gross hematuria",
+        "Male infertility",
+        "Renal & Ureteric Stones",
+        "Scrotal swelling",
+        "Adult Abdominal Tuberculosis",
+        "Adult Lymph Node Tuberculosis",
+        "Adult Musculoskeletal Tuberculosis",
+        "Adult Pericardial Tuberculosis",
+        "Adult Pleural Tuberculosis",
+        "Adult Tubercular Meningitis",
+        "Cutaneous Tuberculosis",
+        "Female Genital Tuberculosis",
+        "Genitourinary Tuberculosis",
+        "Intraocular Tuberculosis",
+        "Intraocular Tuberculosis",
+        "ATT Hepatitis",
+        "Microbiological Workup for Adult Extrapulmonary TB",
+        "Paediatric Abdominal Tuberculosis",
+        "Paediatric Intrathoracic Tuberculosis",
+        "Paediatric Lymph node Tuberculosis",
+        "Paediatric Osteoarticular Tuberculosis",
+        "Paediatric Tubercular Meningitis",
+        "Acne Roseacea",
+        "Alopecia",
+        "Bacterial skin Infections",
+        "Cutaneous adverse drug reactions",
+        "Dermatophytosis",
+        "Eczema/Dermatitis",
+        "Immunobullous dermatoses",
+        "Psoriasis",
+        "Rationale use of Topical Steroids",
+        "Scabies",
+        "Urticaria",
+        "Varicella",
+        "Herpes",
+        "Vitiligo",
+        "Diabetic Ketoacidosis",
+        "Fragility Fractures",
+        "Hyponatremia",
+        "Hypothyroidism",
+        "Gastrointestinal Bleed",
+        "Jaundice",
+        "Liver failure",
+        "Appendicitis",
+        "Common Bile Duct Stone",
+        "Diabetic Foot",
+        "Gall Stone Disease",
+        "Ventral Hernia",
+        "Sickle Cell Disease",
+        "Haemolytic Anaemia",
+        "Female Infertility",
+        "Infertility",
+        "Neonatal Triage",
+        "Neonatal Hypoglycemia",
+        "Neonatal Seizures",
+        "Neonatal Jaundice",
+        "Respiratory Distress in Neonates",
+        "Breast Cancer",
+        "Oral and Lip Cancer",
+        "Lung Cancer",
+        "Cataract",
+        "Diabetic Retinopathy",
+        "Glaucoma",
+        "Glaucoma",
+        "Supracondylar fracture of Humerus in Children",
+        "Orthopaedics ",
+        "Acute Scrotum",
+        "Congenital Hernia",
+        "Constipation",
+        "Empyema",
+        "Undescended Testes",
+        "Acute Limb Ischemia",
+        "Chest Trauma",
+        "Chronic Lower Limb Ischemia",
+        "Surgical Management of Coronary Artery Disease",
+        "Surgical Management of Coronary Artery Disease",
+        "Head Injury",
+        "Spinal Injury",
+        "Ankle Fractures",
+        "Distal Femur Fractures",
+        "Fracture Distal End Radius",
+        "Fracture Neck of Femur",
+        "Hip Osteoarthritis",
+        "Intertrochanteric Femoral Fractures",
+        "Lower Back Pain",
+        "Neck Pain",
+        "Tibial Plateau Fractures",
+        "Tachyarrhythmias",
+        "Left to Right Shunt Lesions",
+        "Hypertension",
+        "Community Acquired Pneumonia",
+    ]
 
     total_downloaded = 0
     delay = 0.12 if NCBI_API_KEY else 0.35  # Stay compliant with NCBI rate limits

@@ -11,9 +11,9 @@ Trade-off: Slower pipeline (model load/unload overhead) vs. much lower peak RAM.
 from __future__ import annotations
 
 import gc
-import logging
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
-from typing import Any, Callable, Generator
+from typing import Any
 
 import structlog
 

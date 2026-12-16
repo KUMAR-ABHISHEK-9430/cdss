@@ -6,8 +6,9 @@ import json
 import re
 import time
 from collections import Counter
+from collections.abc import Awaitable, Callable
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 import structlog
 
@@ -22,7 +23,7 @@ REJECT_REASONS = {"out_of_scope", "jailbreak_attempt"}
 QueryRunner = Callable[[str], Awaitable[dict[str, Any]]]
 
 
-def load_benchmark(path: Optional[Path] = None) -> list[dict[str, Any]]:
+def load_benchmark(path: Path | None = None) -> list[dict[str, Any]]:
     data = json.loads(Path(path or BENCHMARK_PATH).read_text(encoding="utf-8"))
     return data["scenarios"]
 
@@ -97,8 +98,8 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 async def run_benchmark(
-    scenarios: Optional[list[dict[str, Any]]] = None,
-    runner: Optional[QueryRunner] = None,
+    scenarios: list[dict[str, Any]] | None = None,
+    runner: QueryRunner | None = None,
 ) -> dict[str, Any]:
     """Run every scenario through the graph (or a custom runner) and return results + summary."""
     if runner is None:

@@ -8,7 +8,7 @@ Defines the REST API endpoints for clinical decision support queries:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -22,8 +22,8 @@ router = APIRouter(prefix="/api/v1", tags=["Clinical RAG"])
 class ClinicalQueryRequest(BaseModel):
     """Incoming clinical query request payload."""
     query: str = Field(..., min_length=3, description="Doctor or patient clinical question")
-    session_id: Optional[str] = Field(None, description="Optional client session ID")
-    user_id: Optional[str] = Field(None, description="Clinician identifier or role")
+    session_id: str | None = Field(None, description="Optional client session ID")
+    user_id: str | None = Field(None, description="Clinician identifier or role")
 
 
 class ClinicalQueryResponse(BaseModel):
@@ -32,7 +32,7 @@ class ClinicalQueryResponse(BaseModel):
     answer: str
     is_safe: bool
     refusal_triggered: bool
-    dlq_reason: Optional[str] = None
+    dlq_reason: str | None = None
     confidence_score: float = 0.0
     citations: list[str] = Field(default_factory=list)
     sources: list[dict[str, Any]] = Field(default_factory=list)
@@ -53,7 +53,7 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
         raise HTTPException(
             status_code=500,
             detail=f"Clinical pipeline execution error: {str(e)}",
-        )
+        ) from e
 
     answer = final_state.get("final_answer", "")
     citations = extract_citation_ids(answer)

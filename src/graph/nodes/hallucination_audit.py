@@ -9,7 +9,7 @@ Executes the three-layer zero-tolerance hallucination audit:
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -32,7 +32,7 @@ def is_insufficient_evidence_refusal(answer: str) -> bool:
 
 async def hallucination_audit_node(
     state: ClinicalGraphState,
-    mock_nli_score: Optional[float] = None,
+    mock_nli_score: float | None = None,
 ) -> dict[str, Any]:
     """
     LangGraph Node 5: Hallucination & Clinical Safety Audit.
@@ -84,7 +84,7 @@ async def hallucination_audit_node(
     all_passed = numeric_passed and citations_passed and nli_passed
 
     # Determine failure reason if any
-    dlq_reason: Optional[str] = None
+    dlq_reason: str | None = None
     if not all_passed:
         if not numeric_passed:
             dlq_reason = "dosage_mismatch"

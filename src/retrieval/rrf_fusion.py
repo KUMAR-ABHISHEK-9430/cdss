@@ -10,8 +10,6 @@ Formula:
 
 from __future__ import annotations
 
-from typing import Optional
-
 import structlog
 
 from src.config import settings
@@ -23,8 +21,8 @@ logger = structlog.get_logger(__name__)
 def fuse_dense_and_sparse(
     dense_candidates: list[ScoredChunk],
     sparse_candidates: list[ScoredChunk],
-    k: Optional[int] = None,
-    top_n: Optional[int] = None,
+    k: int | None = None,
+    top_n: int | None = None,
 ) -> list[ScoredChunk]:
     """
     Fuse dense and sparse candidate rankings using Reciprocal Rank Fusion.

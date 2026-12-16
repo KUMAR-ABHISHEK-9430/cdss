@@ -7,16 +7,14 @@ the raw SQL migrations from infra/migrations/.
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Generator
 
 import structlog
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from src.config import settings, PROJECT_ROOT
+from src.config import PROJECT_ROOT, settings
 
 logger = structlog.get_logger(__name__)
 

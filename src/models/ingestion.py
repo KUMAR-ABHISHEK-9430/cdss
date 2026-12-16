@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from datetime import date, datetime
+from datetime import date
 from enum import IntEnum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -61,7 +61,7 @@ class IngestionPayload(BaseModel):
     jurisdiction: str = Field(default="IN", max_length=10)
     publication_date: date
     version: float = Field(default=1.0, ge=0.1)
-    supersedes_doc_id: Optional[str] = None
+    supersedes_doc_id: str | None = None
     is_active: bool = True
     evidence_tier: EvidenceTier
     content_raw: str = Field(..., min_length=10, description="Raw text content of the document")
@@ -69,8 +69,8 @@ class IngestionPayload(BaseModel):
     hmac_signature: str = Field(..., min_length=1)
 
     # Optional extended metadata
-    source_filename: Optional[str] = None
-    source_url: Optional[str] = None
+    source_filename: str | None = None
+    source_url: str | None = None
     total_pages: int = Field(default=0, ge=0)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -83,7 +83,7 @@ class IngestionPayload(BaseModel):
         return v.lower()
 
     @model_validator(mode="after")
-    def verify_content_hash(self) -> "IngestionPayload":
+    def verify_content_hash(self) -> IngestionPayload:
         """Verify the SHA-256 hash matches the content."""
         computed = hashlib.sha256(self.content_raw.encode("utf-8")).hexdigest()
         if computed != self.sha256_hash:
@@ -101,13 +101,13 @@ class ChunkMetadata(BaseModel):
     chunk_index: int = Field(ge=0)
     evidence_tier: EvidenceTier
     is_active: bool = True
-    page_number: Optional[int] = None
-    section: Optional[str] = None
+    page_number: int | None = None
+    section: str | None = None
     source_type: str = Field(
         ...,
         description="Source category: 'stw', 'pubmed', 'cdsco', 'nlem'",
     )
-    disease: Optional[str] = None
+    disease: str | None = None
     token_count: int = Field(ge=1)
 
 
@@ -119,7 +119,7 @@ class ParentChunk(BaseModel):
     content: str = Field(..., min_length=1)
     token_count: int = Field(ge=1)
     page_numbers: list[int] = Field(default_factory=list)
-    section_title: Optional[str] = None
+    section_title: str | None = None
     evidence_tier: EvidenceTier
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -140,17 +140,17 @@ class DLQEntry(BaseModel):
     """A Dead Letter Queue entry for failed/refused queries."""
     query_text: str
     query_hash: str
-    session_id: Optional[str] = None
-    user_id: Optional[str] = None
+    session_id: str | None = None
+    user_id: str | None = None
     failure_reason: str = Field(
         ...,
         description="Classification of why the query failed",
     )
     failure_details: dict[str, Any] = Field(default_factory=dict)
     retrieved_chunks: list[dict[str, Any]] = Field(default_factory=list)
-    max_rerank_score: Optional[float] = None
-    nli_score: Optional[float] = None
-    generated_response: Optional[str] = None
+    max_rerank_score: float | None = None
+    nli_score: float | None = None
+    generated_response: str | None = None
 
     @field_validator("failure_reason")
     @classmethod
@@ -177,17 +177,17 @@ class DrugRecord(BaseModel):
     """Structured drug record for NLEM/CDSCO registry."""
     generic_name: str = Field(..., min_length=1)
     brand_names: list[str] = Field(default_factory=list)
-    atc_code: Optional[str] = None
-    molecule: Optional[str] = None
+    atc_code: str | None = None
+    molecule: str | None = None
     is_essential: bool = False
-    nlem_category: Optional[str] = None
+    nlem_category: str | None = None
     cdsco_status: str = Field(default="unknown")
-    therapeutic_class: Optional[str] = None
+    therapeutic_class: str | None = None
     indications: list[str] = Field(default_factory=list)
     contraindications: list[str] = Field(default_factory=list)
     dosage_forms: list[str] = Field(default_factory=list)
-    source_document: Optional[str] = None
-    source_url: Optional[str] = None
+    source_document: str | None = None
+    source_url: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("cdsco_status")

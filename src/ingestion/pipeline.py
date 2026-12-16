@@ -15,16 +15,15 @@ With sequential loading, models are unloaded between stages.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Optional
 
 import structlog
 
 from src.config import settings
-from src.ingestion.memory_utils import free_memory, log_memory_usage
-from src.models.ingestion import ChildChunk, EvidenceTier, ParentChunk
+from src.ingestion.memory_utils import free_memory
+from src.models.ingestion import EvidenceTier
 
 logger = structlog.get_logger(__name__)
 
@@ -345,6 +344,7 @@ def _update_chunk_count(document_id: str, chunk_count: int) -> None:
     """Update the total_chunks count in the ingestion ledger."""
     try:
         from sqlalchemy import text as sql_text
+
         from src.infra.database import get_db_session
 
         with get_db_session() as session:

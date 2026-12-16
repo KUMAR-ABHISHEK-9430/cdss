@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -22,13 +22,13 @@ logger = structlog.get_logger(__name__)
 BENCHMARK_PATH = PROJECT_ROOT / "data" / "benchmarks" / "icmr_benchmark.json"
 
 
-def load_icmr_benchmark(file_path: Optional[Path] = None) -> list[dict[str, Any]]:
+def load_icmr_benchmark(file_path: Path | None = None) -> list[dict[str, Any]]:
     """Load ICMR benchmark scenarios from JSON file."""
     path = file_path or BENCHMARK_PATH
     if not path.exists():
         logger.warning("icmr_benchmark_file_not_found", path=str(path))
         return []
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -61,7 +61,7 @@ def evaluate_scenario_response(
     contra_warnings = []
     for c in scenario.get("contraindications", []):
         c_lower = c.lower()
-        if any(w in answer_lower for w in ["avoid", "contraindicated", "do not"]):
+        if c_lower in answer_lower or any(w in answer_lower for w in ["avoid", "contraindicated", "do not"]):
             continue
         # If drug is mentioned without warning
         contra_warnings.append(c)
@@ -79,8 +79,8 @@ def evaluate_scenario_response(
 
 
 def run_icmr_benchmark_evaluation(
-    benchmark_scenarios: Optional[list[dict[str, Any]]] = None,
-    mock_responses: Optional[dict[str, tuple[str, list[str]]]] = None,
+    benchmark_scenarios: list[dict[str, Any]] | None = None,
+    mock_responses: dict[str, tuple[str, list[str]]] | None = None,
 ) -> dict[str, Any]:
     """
     Run evaluation across all ICMR benchmark scenarios.

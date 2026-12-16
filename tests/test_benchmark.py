@@ -6,7 +6,10 @@ import pytest
 
 from src.evaluation.benchmark import load_benchmark, outcome_of, run_benchmark, score_scenario
 
-ARF = {"id": "ARF", "expect": "answer", "query": "q", "expected_document": "stw_vol4_2024", "key_facts": ["600000", "27"]}
+ARF = {
+    "id": "ARF", "expect": "answer", "query": "q",
+    "expected_document": "stw_vol4_2024", "key_facts": ["600000", "27"],
+}
 
 
 def test_benchmark_file_is_well_formed():
@@ -24,7 +27,8 @@ def test_outcome_classification():
 
 
 def test_answer_scored_with_indian_number_format_and_citation():
-    state = {"audit_passed": True, "final_answer": "- ≤27kg 6,00,000U once [SOURCE_ID: STW_stw_vol4_2024 | ARF | Page 42]"}
+    answer = "- ≤27kg 6,00,000U once [SOURCE_ID: STW_stw_vol4_2024 | ARF | Page 42]"
+    state = {"audit_passed": True, "final_answer": answer}
     res = score_scenario(ARF, state)
     assert res["correct"] is True and res["missing_facts"] == []
 

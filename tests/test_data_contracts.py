@@ -5,19 +5,13 @@ enforce all invariants correctly.
 
 from __future__ import annotations
 
-import hashlib
-from datetime import date
-
 import pytest
 
 from src.models.ingestion import (
-    ChunkMetadata,
-    ChildChunk,
     DLQEntry,
     DrugRecord,
     EvidenceTier,
     IngestionPayload,
-    ParentChunk,
     compute_hmac,
     compute_sha256,
 )

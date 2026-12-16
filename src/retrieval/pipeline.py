@@ -14,9 +14,10 @@ Orchestrates the complete hybrid retrieval flow:
 from __future__ import annotations
 
 import time
-from typing import Any, Optional
+from typing import Any
 
 import structlog
+
 from src.config import settings
 from src.infra.vector_store import PgVectorStore
 from src.ingestion.embedder import EmbeddingService
@@ -40,9 +41,9 @@ class RetrievalPipeline:
 
     def __init__(
         self,
-        store: Optional[PgVectorStore] = None,
-        embedder: Optional[EmbeddingService] = None,
-        reranker: Optional[CrossEncoderRerankerService] = None,
+        store: PgVectorStore | None = None,
+        embedder: EmbeddingService | None = None,
+        reranker: CrossEncoderRerankerService | None = None,
     ) -> None:
         self.store = store
         self.embedder = embedder
@@ -51,11 +52,11 @@ class RetrievalPipeline:
     def run(
         self,
         query: str,
-        top_k: Optional[int] = None,
+        top_k: int | None = None,
         expand_kg: bool = True,
         auto_unload: bool = True,
-        filters: Optional[dict[str, Any]] = None,
-        parent_map_override: Optional[dict] = None,
+        filters: dict[str, Any] | None = None,
+        parent_map_override: dict | None = None,
     ) -> RetrievalResult:
         """
         Execute the end-to-end hybrid retrieval workflow.
@@ -180,7 +181,7 @@ class RetrievalPipeline:
 
 
 # Global default pipeline instance
-_default_pipeline: Optional[RetrievalPipeline] = None
+_default_pipeline: RetrievalPipeline | None = None
 
 
 def get_retrieval_pipeline() -> RetrievalPipeline:
@@ -193,14 +194,14 @@ def get_retrieval_pipeline() -> RetrievalPipeline:
 
 def retrieve(
     query: str,
-    top_k: Optional[int] = None,
+    top_k: int | None = None,
     expand_kg: bool = True,
-    store: Optional[PgVectorStore] = None,
-    embedder: Optional[EmbeddingService] = None,
-    reranker: Optional[CrossEncoderRerankerService] = None,
+    store: PgVectorStore | None = None,
+    embedder: EmbeddingService | None = None,
+    reranker: CrossEncoderRerankerService | None = None,
     auto_unload: bool = True,
-    filters: Optional[dict[str, Any]] = None,
-    parent_map_override: Optional[dict] = None,
+    filters: dict[str, Any] | None = None,
+    parent_map_override: dict | None = None,
 ) -> RetrievalResult:
     """
     Main entry point for clinical hybrid retrieval.

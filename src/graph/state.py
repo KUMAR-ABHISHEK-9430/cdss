@@ -7,7 +7,7 @@ Clinical RAG StateGraph workflow.
 
 from __future__ import annotations
 
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 from src.models.retrieval import RetrievalResult, RetrievedParent, ScoredChunk
 
@@ -20,14 +20,14 @@ class ClinicalGraphState(TypedDict, total=False):
     # --- Query & Session Tracking ---
     query_raw: str
     query_sanitized: str
-    session_id: Optional[str]
-    user_id: Optional[str]
+    session_id: str | None
+    user_id: str | None
 
     # --- Medical Entities from KG ---
     entities: list[dict[str, Any]]
 
     # --- Retrieval & Reranking ---
-    retrieval_result: Optional[RetrievalResult]
+    retrieval_result: RetrievalResult | None
     retrieved_parents: list[RetrievedParent]
     top_children: list[ScoredChunk]
     max_rerank_score: float
@@ -46,5 +46,5 @@ class ClinicalGraphState(TypedDict, total=False):
     # --- Guardrail & Routing Controls ---
     is_safe: bool                  # Input guardrail approval
     refusal_triggered: bool        # True if query routed to DLQ refusal
-    dlq_reason: Optional[str]      # Categorized failure code
+    dlq_reason: str | None      # Categorized failure code
     audit_details: dict[str, Any]  # Granular audit telemetry and debug info

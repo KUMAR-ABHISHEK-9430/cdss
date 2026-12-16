@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 
@@ -37,9 +37,9 @@ def chunk_row_to_scored(row: ChunkRow) -> ScoredChunk:
 def dense_search(
     query: str,
     top_k: int = 50,
-    store: Optional[PgVectorStore] = None,
-    embedder: Optional[EmbeddingService] = None,
-    filters: Optional[dict[str, Any]] = None,
+    store: PgVectorStore | None = None,
+    embedder: EmbeddingService | None = None,
+    filters: dict[str, Any] | None = None,
 ) -> list[ScoredChunk]:
     """Return child chunks ranked by cosine similarity to the query."""
     if not query.strip():

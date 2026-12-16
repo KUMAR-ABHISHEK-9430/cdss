@@ -40,6 +40,7 @@ logger = structlog.get_logger(__name__)
 def _wait_for_postgres(max_retries: int = 10, delay: float = 2.0) -> bool:
     """Wait until PostgreSQL accepts connections (docker may still be initialising)."""
     import psycopg
+
     from src.config import settings as cfg
 
     for attempt in range(1, max_retries + 1):
@@ -78,7 +79,7 @@ def bootstrap_postgres() -> bool:
         return all_ok
     except Exception as e:
         print(f"  ✗  PostgreSQL setup failed: {e}")
-        print(f"     Is PostgreSQL running? Try: docker compose up -d postgres")
+        print("     Is PostgreSQL running? Try: docker compose up -d postgres")
         return False
 
 

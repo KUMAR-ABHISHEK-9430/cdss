@@ -14,7 +14,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 
 import structlog
 from sqlalchemy import text

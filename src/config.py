@@ -7,13 +7,10 @@ Uses Pydantic Settings for type-safe, validated configuration.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
-
 from urllib.parse import quote_plus
 
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 # Project root is the directory containing this file's parent
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -32,8 +29,8 @@ class DatabaseSettings(BaseSettings):
     password: str = Field(
         default="changeme_in_production", validation_alias=AliasChoices("PGPASSWORD", "POSTGRES_PASSWORD")
     )
-    sslmode: Optional[str] = Field(default=None, validation_alias=AliasChoices("PGSSLMODE", "POSTGRES_SSLMODE"))
-    database_url: Optional[str] = Field(default=None, validation_alias=AliasChoices("DATABASE_URL"))
+    sslmode: str | None = Field(default=None, validation_alias=AliasChoices("PGSSLMODE", "POSTGRES_SSLMODE"))
+    database_url: str | None = Field(default=None, validation_alias=AliasChoices("DATABASE_URL"))
 
     @property
     def url(self) -> str:
@@ -64,8 +61,8 @@ class LLMSettings(BaseSettings):
     load_in_4bit: bool = False
     max_new_tokens: int = 768
     # openai backend only
-    base_url: Optional[str] = None
-    api_key: Optional[str] = None
+    base_url: str | None = None
+    api_key: str | None = None
     timeout: int = 120
     max_retries: int = 2
 
@@ -95,7 +92,9 @@ class ThresholdSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     rerank_score_threshold: float = Field(default=0.65, description="Minimum reranker score to proceed with generation")
-    nli_entailment_threshold: float = Field(default=0.95, description="Minimum NLI entailment score for claim verification")
+    nli_entailment_threshold: float = Field(
+        default=0.95, description="Minimum NLI entailment score for claim verification"
+    )
 
     @field_validator("rerank_score_threshold", "nli_entailment_threshold")
     @classmethod
@@ -185,7 +184,7 @@ class Settings(BaseSettings):
     stw_data_dir: Path = PROJECT_ROOT / "stw_data"
 
     # PubMed / NCBI
-    ncbi_api_key: Optional[str] = None
+    ncbi_api_key: str | None = None
 
 
 # Singleton instance

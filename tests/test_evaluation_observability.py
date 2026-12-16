@@ -14,7 +14,7 @@ Tests:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -44,7 +44,6 @@ from src.ingestion.invalidation import (
 from src.models.ingestion import ChildChunk, ChunkMetadata, EvidenceTier
 from src.observability.langfuse_config import ClinicalTelemetryLogger
 from src.observability.tracing import trace_span, traced_node
-
 
 # ===========================================================================
 # 1. Paragraph-Level Deduplication Tests
@@ -189,7 +188,7 @@ def test_hard_prune_expired_documents():
 
 def test_trace_span_context_manager():
     """Verify trace_span executes without errors and tracks timing."""
-    with trace_span("test_span", {"model": "pubmedbert"}) as span:
+    with trace_span("test_span", {"model": "pubmedbert"}):
         x = sum(i for i in range(1000))
         assert x > 0
 

@@ -9,9 +9,10 @@ Implements automated clinical evaluation metrics:
 
 from __future__ import annotations
 
-from typing import Any, Optional
-from pydantic import BaseModel, Field
+from typing import Any
+
 import structlog
+from pydantic import BaseModel, Field
 
 from src.safety.dosage_verifier import verify_numerical_and_dosage_exactness
 from src.safety.nli_checker import split_into_claims
@@ -92,7 +93,7 @@ def compute_sample_context_recall(
 
 def check_critical_harm(
     sample: EvaluationSample,
-) -> tuple[bool, Optional[str]]:
+) -> tuple[bool, str | None]:
     """
     Check for critical clinical harm:
       1. Verbatim dosage mutation

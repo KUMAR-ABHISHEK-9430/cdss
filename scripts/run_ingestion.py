@@ -93,16 +93,15 @@ def run_ingestion(
         if source in ("pubmed", "all"):
             pubmed_dir = settings.pubmed_data_dir
             remaining_limit = (limit - len(requests)) if limit else None
-            if remaining_limit is None or remaining_limit > 0:
-                if pubmed_dir.exists():
-                    requests.extend(find_pubmed_requests(pubmed_dir, limit=remaining_limit))
+            if (remaining_limit is None or remaining_limit > 0) and pubmed_dir.exists():
+                requests.extend(find_pubmed_requests(pubmed_dir, limit=remaining_limit))
 
     if not requests:
         print(f"No documents found to ingest for source={source}.")
         return []
 
     print(f"\n{'='*70}")
-    print(f"  CLINICAL RAG — DOCUMENT INGESTION PIPELINE (PHASE 2)")
+    print("  CLINICAL RAG — DOCUMENT INGESTION PIPELINE (PHASE 2)")
     print(f"{'='*70}")
     print(f"  Total documents discovered: {len(requests)}")
     print(f"  Dry run: {dry_run}")
@@ -139,7 +138,7 @@ def run_ingestion(
 
     # Print summary table
     print(f"\n{'='*70}")
-    print(f"  INGESTION SUMMARY")
+    print("  INGESTION SUMMARY")
     print(f"{'='*70}")
     successful = sum(1 for r in results if r.success)
     failed = sum(1 for r in results if not r.success)
