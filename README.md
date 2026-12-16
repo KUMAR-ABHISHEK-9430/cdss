@@ -16,6 +16,7 @@ query → input guardrail (scope, jailbreak, PHI) → hybrid retrieval → groun
 | Retrieval   | pgvector HNSW + `ts_rank_cd` full-text → RRF → `BAAI/bge-reranker-v2-m3` |
 | Generation  | `Qwen/Qwen2.5-7B-Instruct` (Hugging Face, in-process) |
 | Audit       | verbatim dose check, citation check, `cross-encoder/nli-deberta-v3-large` |
+| Knowledge graph | NLEM 2022 (384 medicines), curated brand names, conditions, drug-drug interactions |
 | Orchestration | LangGraph, FastAPI |
 
 ## Quick start
@@ -26,8 +27,21 @@ make install-dev
 make infra-up          # PostgreSQL + pgvector (docker)
 make bootstrap         # migrations + knowledge-graph seed
 make ingest            # needs stw_data/ and pubmed/data/pubmed_raw/
-make api               # POST /api/v1/query
+make api               # see API below
 ```
+
+## API
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /api/v1/query` | Audited, cited answer (+ drug-interaction alerts, `cached` flag) |
+| `POST /api/v1/query/stream` | Same, as server-sent events: one `stage` event per step, then `result`. The unaudited draft is never streamed. |
+| `POST /api/v1/interactions` | Check a medication list (generic or Indian brand names) for known interactions |
+| `GET /api/v1/health` | Database and vector store status |
+
+Answers that pass the audit are cached in PostgreSQL (`CACHE_TTL_HOURS`, default 24).
+Entries are invalidated automatically when models, thresholds or the ingested
+guidelines change.
 
 Any PostgreSQL 15+ with the `vector` and `ltree` extensions works; set the
 standard `PG*` variables (or `DATABASE_URL`) in `.env`.

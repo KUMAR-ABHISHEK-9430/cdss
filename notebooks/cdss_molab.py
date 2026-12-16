@@ -160,15 +160,41 @@ async def _(ask_button, mo, question):
     state = await run_clinical_query(question.value)
     _details = state.get("audit_details") or {}
     _verdict = "✅ Released" if state.get("audit_passed") else f"⛔ Refused — `{state.get('dlq_reason')}`"
+    if state.get("cache_hit"):
+        _verdict += " · ⚡ from cache"
     _sources = [p.citation_tag for p in state.get("retrieved_parents", [])]
+    _alerts = state.get("interaction_alerts") or []
     mo.vstack([
         mo.md(f"**{_verdict}** · rerank {state.get('max_rerank_score', 0):.2f} · NLI {state.get('grounding_score', 0):.2f}"),
         mo.md(state.get("final_answer") or ""),
+        mo.callout(mo.md("\n".join(
+            f"- **{a['severity'].upper()}** {a['drug_a']} + {a['drug_b']}: {a['clinical_significance']}" for a in _alerts
+        )), kind="warn") if _alerts else mo.md(""),
         mo.accordion({
             "Model draft": mo.md(state.get("generated_answer") or "_none_"),
             "Audit details": mo.json(_details),
             "Evidence": mo.md("\n".join(f"- {s}" for s in _sources) or "_none_"),
         }),
+    ])
+    return
+
+
+@app.cell
+def _(mo):
+    meds = mo.ui.text(value="Ecosprin, Warfarin, Pan, Clopilet", label="Medications (generic or brand)", full_width=True)
+    mo.vstack([mo.md("### Drug interaction check"), meds])
+    return (meds,)
+
+
+@app.cell
+def _(meds, mo):
+    from src.safety.interactions import check_interactions, resolve_drug_names
+
+    _resolved = resolve_drug_names([m for m in meds.value.split(",") if m.strip()])
+    _alerts = check_interactions(_resolved)
+    mo.vstack([
+        mo.md(f"Resolved: {', '.join(_resolved) or '_none_'}"),
+        mo.ui.table(_alerts, selection=None) if _alerts else mo.md("_No known interactions in the knowledge graph._"),
     ])
     return
 
