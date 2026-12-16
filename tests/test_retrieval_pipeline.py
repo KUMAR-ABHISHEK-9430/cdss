@@ -353,7 +353,7 @@ def test_format_citation_tag():
         section_title="First Line Management",
         page_numbers=[3],
     )
-    assert tag1 == "[SOURCE_ID: STW_doc_1234 | First Line Management | Page 3]"
+    assert tag1 == "[SOURCE_ID: STW_doc_12345678_abcdef | First Line Management | Page 3]"
 
     # Multi page
     tag2 = format_citation_tag(
@@ -362,7 +362,14 @@ def test_format_citation_tag():
         section_title="Methods and Dosage",
         page_numbers=[12, 13, 14],
     )
-    assert tag2 == "[SOURCE_ID: PUBMED_pmid_998 | Methods and Dosage | Pages 12-14]"
+    assert tag2 == "[SOURCE_ID: PUBMED_pmid_99887766 | Methods and Dosage | Pages 12-14]"
+
+
+def test_format_citation_tag_distinguishes_documents_with_shared_prefix():
+    """Documents sharing an 8-character prefix must still get distinct citation IDs."""
+    a = format_citation_tag(source_type="pubmed", document_id="pmc12040049")
+    b = format_citation_tag(source_type="pubmed", document_id="pmc12054470")
+    assert a != b
 
 
 def test_fetch_and_assemble_parents_deduplication():

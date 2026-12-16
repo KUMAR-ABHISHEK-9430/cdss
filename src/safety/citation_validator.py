@@ -46,8 +46,6 @@ def get_authorized_source_ids(valid_parents: list[Union[dict[str, Any], Any]]) -
 
         if doc_id:
             authorized.add(doc_id.lower())
-            short_doc = doc_id[:8].lower()
-            authorized.add(short_doc)
         if parent_id:
             authorized.add(parent_id.lower())
 
@@ -58,6 +56,15 @@ def get_authorized_source_ids(valid_parents: list[Union[dict[str, Any], Any]]) -
                 authorized.add(eid.lower())
 
     return authorized
+
+
+def _authorized_document_ids(valid_parents: list[Union[dict[str, Any], Any]]) -> set[str]:
+    ids: set[str] = set()
+    for p in valid_parents:
+        doc_id = p.get("document_id", "") if isinstance(p, dict) else getattr(p, "document_id", "")
+        if doc_id:
+            ids.add(doc_id.lower())
+    return ids
 
 
 def audit_citations(
@@ -88,14 +95,13 @@ def audit_citations(
 
     authorized_ids = get_authorized_source_ids(valid_parents)
 
-    # Check unverified cited IDs
+    # Exact match on a tag/document/parent ID, or a source-prefixed document ID
+    doc_ids = _authorized_document_ids(valid_parents)
     unverified_citations = []
     for cid in cited_ids:
-        cid_lower = cid.lower()
-        # Check exact or partial match (e.g. STW_1234 matches doc_1234)
-        is_matched = any(
-            (auth in cid_lower) or (cid_lower in auth)
-            for auth in authorized_ids
+        cid_lower = cid.lower().strip()
+        is_matched = cid_lower in authorized_ids or any(
+            cid_lower.endswith("_" + d) or cid_lower.endswith("-" + d) for d in doc_ids
         )
         if not is_matched:
             unverified_citations.append(cid)

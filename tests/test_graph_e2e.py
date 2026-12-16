@@ -138,6 +138,15 @@ def test_audit_citations_unauthorized_source():
     assert len(details["unverified_citations"]) > 0
 
 
+def test_audit_citations_rejects_partial_id_match():
+    """A fragment of a real ID (e.g. 'STW') must not validate as a citation."""
+    parents = [{"document_id": "stw_vol1_2019", "parent_id": "p1",
+                "citation_tag": "[SOURCE_ID: STW_stw_vol1_2019 | Dengue | Page 4]"}]
+    assert audit_citations("Give ORS [SOURCE_ID: STW].", parents)[0] is False
+    assert audit_citations("Give ORS [SOURCE_ID: stw_vol1].", parents)[0] is False
+    assert audit_citations("Give ORS [SOURCE_ID: STW_stw_vol1_2019 | Dengue | Page 4].", parents)[0] is True
+
+
 # ===========================================================================
 # 3. NLI Claim Entailment Tests
 # ===========================================================================

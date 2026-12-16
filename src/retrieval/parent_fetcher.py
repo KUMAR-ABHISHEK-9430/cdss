@@ -32,10 +32,9 @@ def format_citation_tag(
     Format standard citation string:
     [SOURCE_ID: SOURCE_TYPE_DOCID | SECTION | Page X-Y]
     """
-    short_doc = document_id[:8] if len(document_id) >= 8 else document_id
     src_label = source_type.upper()
 
-    parts = [f"SOURCE_ID: {src_label}_{short_doc}"]
+    parts = [f"SOURCE_ID: {src_label}_{document_id}"]
 
     if section_title and section_title.strip():
         # Limit section title length for clean citations
