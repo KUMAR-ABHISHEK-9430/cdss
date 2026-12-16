@@ -162,6 +162,7 @@ async def run_clinical_query(
         "session_id": session_id,
         "user_id": user_id,
         "entities": [],
+        "interaction_alerts": [],
         "retrieved_parents": [],
         "top_children": [],
         "max_rerank_score": 0.0,

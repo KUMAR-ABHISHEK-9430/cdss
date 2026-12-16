@@ -25,6 +25,7 @@ class ClinicalGraphState(TypedDict, total=False):
 
     # --- Medical Entities from KG ---
     entities: list[dict[str, Any]]
+    interaction_alerts: list[dict[str, Any]]
 
     # --- Retrieval & Reranking ---
     retrieval_result: RetrievalResult | None

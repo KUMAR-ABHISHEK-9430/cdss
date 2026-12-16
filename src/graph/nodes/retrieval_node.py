@@ -15,6 +15,7 @@ from src.config import settings
 from src.graph.state import ClinicalGraphState
 from src.models.retrieval import RetrievalResult
 from src.retrieval.pipeline import retrieve
+from src.safety.interactions import check_interactions
 
 logger = structlog.get_logger(__name__)
 
@@ -52,6 +53,9 @@ async def retrieval_node(
                 "dlq_reason": "low_rerank_score",
             }
 
+    drugs = [e["generic_name"] for e in result.expanded_entities if e.get("entity_type") == "drug"]
+    alerts = check_interactions(drugs) if len(set(drugs)) >= 2 else []
+
     max_score = result.max_rerank_score
     meets_cutoff = result.meets_confidence_threshold and len(result.parents) > 0
 
@@ -70,6 +74,7 @@ async def retrieval_node(
             "meets_confidence_threshold": False,
             "refusal_triggered": True,
             "dlq_reason": "low_rerank_score",
+            "interaction_alerts": alerts,
         }
 
     logger.info(
@@ -84,6 +89,7 @@ async def retrieval_node(
         "retrieved_parents": result.parents,
         "top_children": result.top_children,
         "entities": result.expanded_entities,
+        "interaction_alerts": alerts,
         "max_rerank_score": max_score,
         "meets_confidence_threshold": True,
         "refusal_triggered": False,

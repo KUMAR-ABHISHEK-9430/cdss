@@ -3,6 +3,7 @@ FastAPI Routes — Phase 4 Task 4.14
 
 Defines the REST API endpoints for clinical decision support queries:
   - POST /api/v1/query: executes the LangGraph state machine
+  - POST /api/v1/interactions: drug-drug interaction check
   - GET  /api/v1/health: verifies infrastructure and model readiness
 """
 
@@ -36,6 +37,18 @@ class ClinicalQueryResponse(BaseModel):
     confidence_score: float = 0.0
     citations: list[str] = Field(default_factory=list)
     sources: list[dict[str, Any]] = Field(default_factory=list)
+    interaction_alerts: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class InteractionRequest(BaseModel):
+    """Drug names (generic or brand) to check against each other."""
+    drugs: list[str] = Field(..., min_length=2, max_length=20)
+
+
+class InteractionResponse(BaseModel):
+    resolved_drugs: list[str]
+    unresolved: list[str]
+    alerts: list[dict[str, Any]]
 
 
 @router.post("/query", response_model=ClinicalQueryResponse)
@@ -84,7 +97,19 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
         confidence_score=round(final_state.get("max_rerank_score", 0.0), 4),
         citations=citations,
         sources=sources,
+        interaction_alerts=final_state.get("interaction_alerts", []),
     )
+
+
+@router.post("/interactions", response_model=InteractionResponse)
+async def handle_interaction_check(request: InteractionRequest) -> InteractionResponse:
+    """Check a medication list for known drug-drug interactions."""
+    from src.safety.interactions import check_interactions, resolve_drug_names
+
+    matches = {d: resolve_drug_names([d]) for d in request.drugs}
+    resolved = list(dict.fromkeys(m[0] for m in matches.values() if m))
+    unresolved = [d for d, m in matches.items() if not m]
+    return InteractionResponse(resolved_drugs=resolved, unresolved=unresolved, alerts=check_interactions(resolved))
 
 
 @router.get("/health")

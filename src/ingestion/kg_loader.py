@@ -140,8 +140,10 @@ def load_nlem(path: Path | None = None, db_session=None) -> dict[str, int]:
 
 
 def load_all() -> dict[str, int]:
-    """Curated seed first, then NLEM 2022 on top."""
-    return {**load_kg_seed(), **load_nlem()}
+    """Curated seed, NLEM 2022 on top, then drug-drug interactions."""
+    from src.safety.interactions import load_interactions
+
+    return {**load_kg_seed(), **load_nlem(), **load_interactions()}
 
 
 if __name__ == "__main__":

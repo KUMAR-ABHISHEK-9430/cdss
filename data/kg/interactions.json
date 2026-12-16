@@ -1,0 +1,26 @@
+{
+  "version": "ddi_seed_v1",
+  "source": "Curated well-established interactions (pharmacology references). Alerts only; verify with a full interaction database before prescribing.",
+  "interactions": [
+    {"drugs": ["Warfarin", "Aspirin"], "severity": "major", "mechanism": "Additive anticoagulant and antiplatelet effects", "clinical_significance": "Increased risk of bleeding"},
+    {"drugs": ["Warfarin", "Clopidogrel"], "severity": "major", "mechanism": "Additive anticoagulant and antiplatelet effects", "clinical_significance": "Increased risk of bleeding"},
+    {"drugs": ["Warfarin", "Ibuprofen"], "severity": "major", "mechanism": "NSAID antiplatelet effect and gastric mucosal injury", "clinical_significance": "Increased risk of bleeding, including GI bleeding"},
+    {"drugs": ["Warfarin", "Metronidazole"], "severity": "major", "mechanism": "Metronidazole inhibits warfarin metabolism (CYP2C9)", "clinical_significance": "Raised INR and bleeding risk; monitor INR"},
+    {"drugs": ["Warfarin", "Rifampicin"], "severity": "major", "mechanism": "Rifampicin induces warfarin metabolism", "clinical_significance": "Reduced INR and anticoagulant effect; monitor INR"},
+    {"drugs": ["Warfarin", "Ciprofloxacin"], "severity": "moderate", "mechanism": "Reduced warfarin clearance", "clinical_significance": "INR may rise; monitor INR"},
+    {"drugs": ["Heparin", "Aspirin"], "severity": "major", "mechanism": "Additive anticoagulant and antiplatelet effects", "clinical_significance": "Increased risk of bleeding"},
+    {"drugs": ["Clopidogrel", "Omeprazole"], "severity": "moderate", "mechanism": "Omeprazole inhibits CYP2C19 activation of clopidogrel", "clinical_significance": "Reduced antiplatelet effect"},
+    {"drugs": ["Aspirin", "Ibuprofen"], "severity": "moderate", "mechanism": "Ibuprofen can block the antiplatelet effect of low-dose aspirin", "clinical_significance": "Reduced cardioprotection; added GI bleeding risk"},
+    {"drugs": ["Enalapril", "Spironolactone"], "severity": "major", "mechanism": "Both raise serum potassium", "clinical_significance": "Hyperkalaemia; monitor potassium and renal function"},
+    {"drugs": ["Telmisartan", "Spironolactone"], "severity": "major", "mechanism": "Both raise serum potassium", "clinical_significance": "Hyperkalaemia; monitor potassium and renal function"},
+    {"drugs": ["Enalapril", "Ibuprofen"], "severity": "moderate", "mechanism": "NSAIDs reduce renal prostaglandins", "clinical_significance": "Reduced antihypertensive effect and risk of acute kidney injury"},
+    {"drugs": ["Furosemide", "Gentamicin"], "severity": "major", "mechanism": "Additive ototoxicity and nephrotoxicity", "clinical_significance": "Hearing loss and kidney injury; monitor levels and renal function"},
+    {"drugs": ["Gentamicin", "Vancomycin"], "severity": "major", "mechanism": "Additive nephrotoxicity", "clinical_significance": "Kidney injury; monitor drug levels and renal function"},
+    {"drugs": ["Isoniazid", "Rifampicin"], "severity": "moderate", "mechanism": "Additive hepatotoxicity", "clinical_significance": "Standard TB combination; monitor liver function"},
+    {"drugs": ["Azithromycin", "Ondansetron"], "severity": "moderate", "mechanism": "Additive QT prolongation", "clinical_significance": "Risk of arrhythmia in susceptible patients; consider ECG"},
+    {"drugs": ["Prednisolone", "Ibuprofen"], "severity": "moderate", "mechanism": "Additive gastric mucosal injury", "clinical_significance": "Increased risk of GI ulceration and bleeding"},
+    {"drugs": ["Ciprofloxacin", "Zinc sulfate"], "severity": "moderate", "mechanism": "Chelation in the gut", "clinical_significance": "Reduced ciprofloxacin absorption; separate doses"},
+    {"drugs": ["Doxycycline", "Zinc sulfate"], "severity": "moderate", "mechanism": "Chelation in the gut", "clinical_significance": "Reduced doxycycline absorption; separate doses"},
+    {"drugs": ["Levothyroxine", "Pantoprazole"], "severity": "minor", "mechanism": "Reduced gastric acid lowers levothyroxine absorption", "clinical_significance": "May need TSH monitoring"}
+  ]
+}
