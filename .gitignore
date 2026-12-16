@@ -66,3 +66,4 @@ docs/private/
 .uv-cache/
 __marimo__/
 _xfer*
+benchmark_report.json
