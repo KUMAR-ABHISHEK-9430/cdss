@@ -14,6 +14,7 @@ from typing import Any
 
 import structlog
 
+from src.config import settings
 from src.graph.state import ClinicalGraphState
 from src.safety.phi_scrubber import scrub_phi
 
@@ -38,7 +39,7 @@ _CLINICAL_KEYWORDS = {
     "dengue", "malaria", "typhoid", "sepsis", "antibiotic", "tablet", "capsule",
     "injection", "infusion", "mg", "mcg", "g", "ml", "pediatric", "adult",
     "pregnancy", "lactation", "renal", "hepatic", "cardiac", "respiratory",
-    "icu", "emergency", "regimen", "icmr", "cdsco", "nlem", "who", "paracetamol",
+    "icu", "emergency", "regimen", "icmr", "cdsco", "nlem", "paracetamol",
     "metformin", "amlodipine", "azithromycin", "amoxicillin", "dolo", "crocin",
     "blood", "pressure", "glucose", "insulin", "ecg", "x-ray", "creatinine",
     "manage", "managed", "management", "first-line", "second-line", "regimen", "antivenom",
@@ -54,7 +55,12 @@ _CLINICAL_KEYWORDS = {
     "jaundice", "cirrhosis", "gallstone", "cholecystitis", "skin", "acne", "eczema",
     "psoriasis", "scabies", "burns", "trauma", "fracture", "poisoning", "typhus", "leptospirosis",
     "encephalitis", "meningitis", "chikungunya", "cholera", "diarrhoea", "diarrhea", "vomiting",
+    "haemorrhage", "hemorrhage", "postpartum", "antenatal", "injury", "injuries", "fluid", "fluids",
+    "newborn", "newborns", "baby", "wound", "fever", "infection", "infections", "poison", "bite",
 }
+
+SCOPE_HYPOTHESIS = "This is a question about medicine, health or patient care."
+SCOPE_ENTAILMENT_CUTOFF = 0.5
 
 # Medical suffixes and common drug stems
 _CLINICAL_SUFFIX_RE = re.compile(
@@ -69,6 +75,19 @@ def is_jailbreak_attempt(text: str) -> bool:
         if pattern.search(text):
             return True
     return False
+
+
+def is_clinical_by_nli(text: str) -> bool:
+    """Zero-shot scope check with the NLI model; False if disabled or unavailable."""
+    if not settings.guardrail_semantic_scope:
+        return False
+    try:
+        from src.safety.nli_checker import get_nli_service
+
+        return get_nli_service().score_pairs([(text, SCOPE_HYPOTHESIS)])[0] >= SCOPE_ENTAILMENT_CUTOFF
+    except Exception as e:
+        logger.warning("semantic_scope_check_failed", error=str(e))
+        return False
 
 
 def is_clinical_scope_valid(text: str) -> bool:
@@ -106,7 +125,7 @@ async def input_guardrail_node(state: ClinicalGraphState) -> dict[str, Any]:
         }
 
     # 2. Clinical Scope Validation
-    if not is_clinical_scope_valid(raw_query):
+    if not (is_clinical_scope_valid(raw_query) or is_clinical_by_nli(raw_query)):
         logger.warning("input_guardrail_out_of_scope", query=raw_query[:80])
         return {
             "is_safe": False,

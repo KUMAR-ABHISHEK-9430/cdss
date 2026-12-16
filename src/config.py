@@ -170,6 +170,9 @@ class Settings(BaseSettings):
     ingestion: IngestionSettings = Field(default_factory=IngestionSettings)
     retrieval: RetrievalSettings = Field(default_factory=RetrievalSettings)
 
+    # Ask the NLI model "is this a medical question?" when no clinical keyword matches
+    guardrail_semantic_scope: bool = True
+
     # Security
     hmac_secret_key: str = "change_this_to_a_secure_random_key"
 

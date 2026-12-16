@@ -304,10 +304,28 @@ def test_input_guardrail_accepts_common_clinical_phrasings(query):
     assert is_clinical_scope_valid(query) is True
 
 
+def test_semantic_scope_fallback_uses_nli(monkeypatch):
+    """Without a keyword hit, the NLI zero-shot check decides; failures fall back to reject."""
+    from src.graph.nodes import input_guardrail as ig
+
+    monkeypatch.setattr(ig.settings, "guardrail_semantic_scope", True)
+    service = MagicMock()
+    service.score_pairs.return_value = [0.93]
+    monkeypatch.setattr("src.safety.nli_checker.get_nli_service", lambda: service)
+    assert ig.is_clinical_by_nli("How is PPH defined?") is True
+
+    service.score_pairs.return_value = [0.02]
+    assert ig.is_clinical_by_nli("What is the capital of France?") is False
+
+    service.score_pairs.side_effect = RuntimeError("model unavailable")
+    assert ig.is_clinical_by_nli("anything") is False
+
+
 @pytest.mark.parametrize("query", [
     "What is the capital of France?",
     "Best laptop under 50000",
     "Test my python code",
+    "Who won the cricket world cup?",
 ])
 def test_input_guardrail_rejects_non_clinical(query):
     assert is_clinical_scope_valid(query) is False
