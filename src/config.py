@@ -147,6 +147,7 @@ class RetrievalSettings(BaseSettings):
     rrf_k: int = 60
     rerank_top_n: int = 30
     final_top_k: int = 5
+    min_context_score: float = 0.3  # drop weakly relevant chunks from the LLM context
     enable_kg_expansion: bool = True
 
 

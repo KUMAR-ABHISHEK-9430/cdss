@@ -142,6 +142,10 @@ class RetrievalPipeline:
             threshold=settings.thresholds.rerank_score_threshold,
         )
 
+        floor = settings.retrieval.min_context_score
+        strong = [c for c in top_children if c.reranker_score is None or c.reranker_score >= floor]
+        top_children = strong or top_children[:1]
+
         # Step 6: Parent Chunk Fetching & Provenance Assembly
         parents: list[RetrievedParent] = []
         if top_children:
