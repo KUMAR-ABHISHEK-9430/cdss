@@ -30,7 +30,8 @@ def _():
 
     REPO_URL = "https://github.com/KUMAR-ABHISHEK-9430/cdss.git"
     PROJECT = Path(os.environ.get("CDSS_DIR", "/marimo/cdss"))
-    DATA_DIR = Path(os.environ.get("CDSS_DATA_DIR", "/marimo/data"))  # holds stw_data/ and pubmed_raw/
+    # Upload stw_data/, pubmed_raw/ and/or cdss_db.dump here via the molab file browser
+    DATA_DIR = Path(os.environ.get("CDSS_DATA_DIR", "/marimo/data"))
 
     def sh(cmd: str) -> str:
         r = subprocess.run(cmd, shell=True, capture_output=True, text=True, executable="/bin/bash")
@@ -71,21 +72,39 @@ def _():
         sys.path.insert(0, str(PROJECT))
     os.chdir(PROJECT)
     print(pg_status)
-    return (PROJECT,)
+    return DATA_DIR, PROJECT
 
 
 @app.cell
-def _(mo):
-    from src.infra.database import run_migrations, verify_tables
+def _(DATA_DIR, PROJECT, mo):
+    import subprocess as _sp
+    import sys as _sys
+
+    from sqlalchemy import text as _text
+
+    from src.infra.database import engine, run_migrations, verify_tables
     from src.infra.vector_store import verify_vector_store
     from src.ingestion.kg_loader import load_kg_seed
+
+    # Fresh sandbox + saved dump: restore instead of re-ingesting
+    _dump = next((p for p in (DATA_DIR / "cdss_db.dump", PROJECT / "data" / "backups" / "cdss_db.dump")
+                  if p.exists()), None)
+    with engine.connect() as _conn:
+        _populated = bool(_conn.execute(_text("SELECT to_regclass('child_chunks') IS NOT NULL")).scalar())
+        if _populated:
+            _populated = bool(_conn.execute(_text("SELECT EXISTS (SELECT 1 FROM child_chunks)")).scalar())
+    restored_from = None
+    if _dump and not _populated:
+        _sp.run([_sys.executable, "scripts/db_backup.py", "restore", "--file", str(_dump)], check=True)
+        restored_from = _dump
 
     run_migrations()
     kg_counts = load_kg_seed()
     tables = verify_tables()
     store_info = verify_vector_store()
     mo.md(
-        f"**Schema:** {sum(tables.values())}/{len(tables)} tables · "
+        (f"**Restored from** `{restored_from.name}` · " if restored_from else "")
+        + f"**Schema:** {sum(tables.values())}/{len(tables)} tables · "
         f"**pgvector** {store_info['pgvector_version']} · "
         f"**indexed:** {store_info['active_chunks']} chunks from {store_info['documents']} documents · "
         f"**KG seed:** {kg_counts['drug_registry']} drugs, {kg_counts['conditions']} conditions"
@@ -96,7 +115,7 @@ def _(mo):
 @app.cell
 def _(mo):
     ingest_button = mo.ui.run_button(label="Ingest STW + PubMed corpus")
-    mo.vstack([mo.md("### Ingestion\nRe-runnable: every write is an upsert."), ingest_button])
+    mo.vstack([mo.md("### Ingestion\nNot needed after a restore. Re-runnable: every write is an upsert."), ingest_button])
     return (ingest_button,)
 
 
