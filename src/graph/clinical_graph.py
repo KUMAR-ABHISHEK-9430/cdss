@@ -198,3 +198,57 @@ async def run_clinical_query(
     if cacheable and final_state.get("audit_passed"):
         await asyncio.to_thread(put_cached, final_state.get("query_sanitized", ""), final_state)
     return final_state
+
+
+STAGE_LABELS = {
+    "input_guardrail": "Checking the question",
+    "retrieval": "Searching guidelines and literature",
+    "generation": "Drafting a cited answer",
+    "hallucination_audit": "Auditing doses, citations and entailment",
+    "reject": "Question rejected",
+    "dlq": "Not verifiable: sent for review",
+}
+
+
+def _stage_summary(node: str, update: dict[str, Any]) -> dict[str, Any]:
+    """Public progress info for a node; never includes the unaudited draft."""
+    info: dict[str, Any] = {"stage": node, "label": STAGE_LABELS.get(node, node)}
+    if node == "input_guardrail":
+        info["is_safe"] = bool(update.get("is_safe"))
+    elif node == "retrieval":
+        info["sources"] = len(update.get("retrieved_parents") or [])
+        info["max_rerank_score"] = round(float(update.get("max_rerank_score") or 0.0), 4)
+        info["interaction_alerts"] = len(update.get("interaction_alerts") or [])
+    elif node == "hallucination_audit":
+        info["audit_passed"] = bool(update.get("audit_passed"))
+    return info
+
+
+async def stream_clinical_query(
+    query: str,
+    session_id: str | None = None,
+    user_id: str | None = None,
+    use_cache: bool = True,
+):
+    """Yield ("stage", info) events as nodes finish, then ("final", state)."""
+    init = build_initial_state(query, session_id, user_id)
+
+    if use_cache and settings.cache.enabled:
+        guard = await input_guardrail_node(init)
+        if guard.get("is_safe"):
+            cached = await asyncio.to_thread(get_cached, guard["query_sanitized"])
+            if cached:
+                yield "stage", {"stage": "cache", "label": "Answer served from cache"}
+                yield "final", {**init, **guard, **cached, "cache_hit": True,
+                                "refusal_triggered": False, "dlq_reason": None}
+                return
+
+    state: dict[str, Any] = dict(init)
+    async for chunk in get_clinical_graph().astream(init, stream_mode="updates"):
+        for node, update in chunk.items():
+            state.update(update or {})
+            yield "stage", _stage_summary(node, update or {})
+
+    if use_cache and settings.cache.enabled and state.get("audit_passed"):
+        await asyncio.to_thread(put_cached, state.get("query_sanitized", ""), state)
+    yield "final", state

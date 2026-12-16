@@ -3,18 +3,21 @@ FastAPI Routes — Phase 4 Task 4.14
 
 Defines the REST API endpoints for clinical decision support queries:
   - POST /api/v1/query: executes the LangGraph state machine
+  - POST /api/v1/query/stream: same, as server-sent progress events
   - POST /api/v1/interactions: drug-drug interaction check
   - GET  /api/v1/health: verifies infrastructure and model readiness
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from src.graph.clinical_graph import run_clinical_query
+from src.graph.clinical_graph import run_clinical_query, stream_clinical_query
 from src.safety.citation_validator import extract_citation_ids
 
 router = APIRouter(prefix="/api/v1", tags=["Clinical RAG"])
@@ -69,10 +72,38 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
             detail=f"Clinical pipeline execution error: {str(e)}",
         ) from e
 
+    return to_response(request.query, final_state)
+
+
+@router.post("/query/stream")
+async def handle_clinical_query_stream(request: ClinicalQueryRequest) -> StreamingResponse:
+    """
+    Server-sent events: one `stage` event per pipeline step, then a `result` event with the
+    same payload as /query. The draft is never streamed; only the audited answer is sent.
+    """
+
+    async def events():
+        try:
+            async for kind, payload in stream_clinical_query(
+                request.query, session_id=request.session_id, user_id=request.user_id
+            ):
+                if kind == "final":
+                    body = to_response(request.query, payload).model_dump()
+                    yield f"event: result\ndata: {json.dumps(body, default=str)}\n\n"
+                else:
+                    yield f"event: stage\ndata: {json.dumps(payload)}\n\n"
+        except Exception as e:
+            yield f"event: error\ndata: {json.dumps({'detail': str(e)})}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def to_response(query: str, final_state: dict[str, Any]) -> ClinicalQueryResponse:
+    """Build the API payload from a final graph state."""
     answer = final_state.get("final_answer", "")
     citations = extract_citation_ids(answer)
 
-    # Format parent sources summary
     sources = []
     for p in final_state.get("retrieved_parents", []):
         if hasattr(p, "model_dump"):
@@ -90,7 +121,7 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
         })
 
     return ClinicalQueryResponse(
-        query=request.query,
+        query=query,
         answer=answer,
         is_safe=final_state.get("is_safe", False),
         refusal_triggered=final_state.get("refusal_triggered", False),
