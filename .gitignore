@@ -1,0 +1,68 @@
+# =============================================================================
+# Medical RAG — .gitignore
+# =============================================================================
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment files (contain secrets)
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Models (large files — download via script)
+/models/
+
+# Data processing artifacts
+data/processed/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Test / Coverage
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Docker volumes (managed by compose)
+postgres_data/
+qdrant_data/
+neo4j_data/
+
+# Logs
+*.log
+logs/
+
+# Raw corpora (large; fetched/uploaded separately, see README)
+pubmed/data/
+stw_data/
+data/raw/
+
+# Local planning / design notes (not versioned)
+implementation_plan.md
+production_clinical_rag_architecture.md
+docs/private/
+
+# Tooling caches
+.ruff_cache/
+.uv-cache/
+__marimo__/
+_xfer*
