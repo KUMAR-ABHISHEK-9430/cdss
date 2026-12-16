@@ -21,6 +21,14 @@ from src.safety.nli_checker import audit_nli_entailment
 
 logger = structlog.get_logger(__name__)
 
+# Refusal sentence required by the system prompt
+INSUFFICIENT_EVIDENCE_MARKER = "do not contain sufficient evidence"
+
+
+def is_insufficient_evidence_refusal(answer: str) -> bool:
+    """True if the model declined for lack of evidence."""
+    return INSUFFICIENT_EVIDENCE_MARKER in answer.lower()
+
 
 async def hallucination_audit_node(
     state: ClinicalGraphState,
@@ -43,6 +51,20 @@ async def hallucination_audit_node(
             "numeric_verified": False,
             "citation_verified": False,
             "audit_details": {"error": "missing_answer_or_parents"},
+        }
+
+    # 0. Explicit refusal
+    if is_insufficient_evidence_refusal(answer):
+        logger.info("model_declined_insufficient_evidence")
+        return {
+            "audit_passed": False,
+            "refusal_triggered": True,
+            "dlq_reason": "insufficient_evidence",
+            "grounding_score": 0.0,
+            "numeric_verified": True,
+            "citation_verified": False,
+            "audit_details": {"model_refusal": True},
+            "final_answer": "",
         }
 
     # 1. Verbatim Dosage & Numerical Exactness Audit

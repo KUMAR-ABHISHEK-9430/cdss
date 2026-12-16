@@ -29,7 +29,8 @@ async def dlq_node(state: ClinicalGraphState) -> dict[str, Any]:
 
     Persists failure state to PostgreSQL and returns standard clinical refusal.
     """
-    raw_query = state.get("query_raw", "")
+    # Store the scrubbed query, not the raw one
+    raw_query = state.get("query_sanitized") or state.get("query_raw", "")
     reason = state.get("dlq_reason", "unknown")
     rerank_score = state.get("max_rerank_score")
     nli_score = state.get("grounding_score")

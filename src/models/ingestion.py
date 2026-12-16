@@ -157,6 +157,7 @@ class DLQEntry(BaseModel):
     def validate_failure_reason(cls, v: str) -> str:
         valid_reasons = {
             "low_rerank_score",
+            "insufficient_evidence",
             "nli_entailment_failure",
             "citation_validation_failure",
             "dosage_mismatch",
