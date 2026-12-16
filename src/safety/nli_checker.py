@@ -1,15 +1,4 @@
-"""
-NLI Claim Entailment Auditor — Phase 4 Task 4.4 / 4.8
-
-Splits generated clinical responses into atomic claims and verifies
-logical entailment against retrieved parent context using DeBERTa-v3-large-mnli.
-Enforces the 0.98 entailment threshold (zero-tolerance for semantic contradiction).
-
-Memory Strategy:
-  - Lazy model initialization
-  - Explicit unload() to free VRAM/RAM between pipeline steps
-  - Graceful fallback support for lightweight environments and fast tests
-"""
+"""NLI entailment audit: every answer claim must be entailed by a window of the retrieved evidence."""
 
 from __future__ import annotations
 
@@ -19,108 +8,139 @@ from typing import Any, Optional, Union
 import structlog
 
 from src.config import settings
-from src.ingestion.memory_utils import free_memory
+from src.ingestion.memory_utils import free_memory, resolve_device
 
 logger = structlog.get_logger(__name__)
 
-# Sentence boundary regular expression
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9])")
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\"'])")
 _CITATION_CLEAN_RE = re.compile(r"\[SOURCE_ID:[^\]]+\]", re.IGNORECASE)
+_MARKDOWN_PREFIX_RE = re.compile(r"^\s*(?:[-*•]+|\d+[.)])\s+")
+_MARKDOWN_EMPHASIS_RE = re.compile(r"(\*\*|__|\*|`)")
+
+# ~200 words fits DeBERTa's 512 tokens with room for the claim
+WINDOW_WORDS = 200
+WINDOW_OVERLAP = 60
 
 
 def split_into_claims(text: str) -> list[str]:
-    """
-    Split generated response into atomic clinical claims,
-    stripping citations and skipping empty / non-substantive lines.
-    """
+    """Split an answer into sentence-level claims (citations, markdown and headings removed)."""
     if not text:
         return []
 
-    # Strip citation tags for cleaner NLI hypothesis
     cleaned = _CITATION_CLEAN_RE.sub("", text)
-
-    raw_sentences = _SENTENCE_SPLIT_RE.split(cleaned)
     claims: list[str] = []
-
-    for s in raw_sentences:
-        candidate = s.strip()
-        # Skip headers, bullet markers, or very short fragments
-        if len(candidate) > 20 and not candidate.startswith("#"):
-            claims.append(candidate)
-
+    for line in cleaned.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        line = _MARKDOWN_EMPHASIS_RE.sub("", _MARKDOWN_PREFIX_RE.sub("", line)).strip()
+        if line.endswith(":"):
+            continue
+        for sentence in _SENTENCE_SPLIT_RE.split(line):
+            candidate = sentence.strip()
+            if len(candidate) > 20:
+                claims.append(candidate)
     return claims
 
 
+def window_premise(text: str, size: int = WINDOW_WORDS, overlap: int = WINDOW_OVERLAP) -> list[str]:
+    """Split text into overlapping word windows."""
+    words = text.split()
+    if not words:
+        return []
+    if len(words) <= size:
+        return [" ".join(words)]
+    stride = max(size - overlap, 1)
+    windows = []
+    for start in range(0, len(words), stride):
+        windows.append(" ".join(words[start:start + size]))
+        if start + size >= len(words):
+            break
+    return windows
+
+
+def _premise_text(p: Union[dict[str, Any], Any]) -> str:
+    if isinstance(p, dict):
+        return p.get("content", "") or ""
+    if hasattr(p, "content"):
+        return getattr(p, "content", "") or ""
+    return str(p)
+
+
 class NLICheckerService:
-    """
-    Manages the DeBERTa-v3-large-mnli model lifecycle for claim verification.
-    """
+    """Lazy-loaded NLI cross-encoder."""
 
     def __init__(self, model_name: Optional[str] = None) -> None:
         self.model_name = model_name or settings.models.nli_model
-        self._classifier = None
+        self._model = None
+        self._tokenizer = None
+        self._entail_idx: int = 1
+        self._device = "cpu"
 
     def _load_model(self) -> None:
-        """Lazy-load the NLI pipeline."""
-        from transformers import pipeline
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-        logger.info("loading_nli_model", model=self.model_name)
-        self._classifier = pipeline(
-            "text-classification",
-            model=self.model_name,
-            top_k=None,
-            device=-1,  # CPU by default for stability
-        )
-        logger.info("nli_model_loaded", model=self.model_name)
+        self._device = resolve_device(settings.models.model_device)
+        logger.info("loading_nli_model", model=self.model_name, device=self._device)
+        self._tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+        model = AutoModelForSequenceClassification.from_pretrained(self.model_name)
+        if self._device.startswith("cuda"):
+            model = model.to(self._device, dtype=torch.float16)
+        self._model = model.eval()
+
+        labels = {int(k): str(v).lower() for k, v in model.config.id2label.items()}
+        matches = [i for i, name in labels.items() if "entail" in name]
+        self._entail_idx = matches[0] if matches else 1
+        logger.info("nli_model_loaded", model=self.model_name, entailment_index=self._entail_idx)
 
     def unload(self) -> None:
-        """Unload NLI pipeline and release memory."""
-        if self._classifier is not None:
+        if self._model is not None:
             logger.info("unloading_nli_model", model=self.model_name)
-            del self._classifier
-            self._classifier = None
+            self._model = None
+            self._tokenizer = None
             free_memory()
 
     @property
     def is_loaded(self) -> bool:
-        return self._classifier is not None
+        return self._model is not None
+
+    def score_pairs(self, pairs: list[tuple[str, str]], batch_size: int = 32) -> list[float]:
+        """Entailment probability per (premise, hypothesis) pair."""
+        if not pairs:
+            return []
+        if self._model is None:
+            self._load_model()
+        import torch
+
+        scores: list[float] = []
+        for start in range(0, len(pairs), batch_size):
+            batch = pairs[start:start + batch_size]
+            enc = self._tokenizer(
+                [p for p, _ in batch],
+                [h for _, h in batch],
+                truncation="only_first",
+                max_length=512,
+                padding=True,
+                return_tensors="pt",
+            ).to(self._model.device)
+            with torch.inference_mode():
+                logits = self._model(**enc).logits.float()
+            probs = torch.softmax(logits, dim=-1)[:, self._entail_idx]
+            scores.extend(probs.tolist())
+        return scores
 
     def evaluate_claim(self, claim: str, premise: str) -> float:
-        """
-        Evaluate entailment probability for a single (premise, claim) pair.
-
-        Returns:
-            Float probability in [0.0, 1.0] representing entailment.
-        """
-        if self._classifier is None:
-            self._load_model()
-
-        # Format input for cross-encoder NLI
-        inputs = f"{premise} </s></s> {claim}"
-        outputs = self._classifier(inputs)
-
-        # Expected labels: 'ENTAILMENT', 'NEUTRAL', 'CONTRADICTION'
-        entailment_prob = 0.0
-        if isinstance(outputs, list) and outputs:
-            first = outputs[0]
-            if isinstance(first, list):
-                for item in first:
-                    label = str(item.get("label", "")).upper()
-                    if "ENTAIL" in label:
-                        entailment_prob = float(item.get("score", 0.0))
-            elif isinstance(first, dict):
-                label = str(first.get("label", "")).upper()
-                if "ENTAIL" in label:
-                    entailment_prob = float(first.get("score", 0.0))
-
-        return entailment_prob
+        """Best entailment score of claim over premise windows."""
+        windows = window_premise(premise) or [premise]
+        return max(self.score_pairs([(w, claim) for w in windows]))
 
 
 _global_nli_service: Optional[NLICheckerService] = None
 
 
 def get_nli_service() -> NLICheckerService:
-    """Get or create singleton NLICheckerService."""
+    """Process-wide NLI service."""
     global _global_nli_service
     if _global_nli_service is None:
         _global_nli_service = NLICheckerService()
@@ -134,77 +154,54 @@ def audit_nli_entailment(
     service: Optional[NLICheckerService] = None,
     mock_score: Optional[float] = None,
 ) -> tuple[bool, float, list[dict[str, Any]]]:
-    """
-    Audit generated answer against retrieved context for NLI entailment.
-
-    Args:
-        claim_text: Full generated answer.
-        premises: List of retrieved parent objects or dicts.
-        threshold: Required minimum entailment score (default settings.thresholds.nli_entailment_threshold).
-        service: Optional NLI service instance.
-        mock_score: Optional forced score for fast unit tests.
-
-    Returns:
-        (passed: bool, min_entailment_score: float, claim_evaluations: list[dict])
-    """
+    """Return (passed, min claim score, per-claim evaluations)."""
     cutoff = threshold if threshold is not None else settings.thresholds.nli_entailment_threshold
     claims = split_into_claims(claim_text)
 
     if not claims:
         return True, 1.0, []
 
-    # Fast mock path for unit tests or deterministic scoring
     if mock_score is not None:
         passed = mock_score >= cutoff
-        evals = [{"claim": c, "score": mock_score, "entailed": passed} for c in claims]
-        return passed, mock_score, evals
+        return passed, mock_score, [{"claim": c, "score": mock_score, "entailed": passed} for c in claims]
 
-    # Concatenate premise texts
-    premise_parts: list[str] = []
+    windows: list[str] = []
     for p in premises:
-        if isinstance(p, dict):
-            c = p.get("content", "")
-        elif hasattr(p, "content"):
-            c = getattr(p, "content", "")
-        else:
-            c = str(p)
-        premise_parts.append(c)
-
-    full_premise = " ".join(premise_parts)
-    if not full_premise.strip():
+        windows.extend(window_premise(_premise_text(p)))
+    if not windows:
         return False, 0.0, [{"claim": c, "score": 0.0, "entailed": False} for c in claims]
 
     nli_srv = service or get_nli_service()
+    pairs = [(w, c) for c in claims for w in windows]
+    try:
+        flat = nli_srv.score_pairs(pairs)
+    except Exception as e:
+        # Fail closed
+        logger.error("nli_inference_failed", error=str(e))
+        return False, 0.0, [{"claim": c, "score": 0.0, "entailed": False, "error": str(e)} for c in claims]
+
     evaluations: list[dict[str, Any]] = []
-    min_score = 1.0
-
-    for c in claims:
-        try:
-            score = nli_srv.evaluate_claim(claim=c, premise=full_premise[:2000])
-        except Exception as e:
-            logger.warning("nli_inference_error_falling_back", error=str(e), claim=c[:50])
-            # Fallback heuristic: word overlap ratio if model fails
-            words = set(c.lower().split())
-            premise_words = set(full_premise.lower().split())
-            overlap = len(words & premise_words) / max(len(words), 1)
-            score = round(overlap, 4)
-
+    n = len(windows)
+    for i, c in enumerate(claims):
+        claim_scores = flat[i * n:(i + 1) * n]
+        best = max(claim_scores)
+        best_idx = claim_scores.index(best)
         evaluations.append({
             "claim": c,
-            "score": score,
-            "entailed": score >= cutoff,
+            "score": round(best, 4),
+            "entailed": best >= cutoff,
+            "best_evidence": windows[best_idx][:240],
         })
-        if score < min_score:
-            min_score = score
 
+    min_score = min(e["score"] for e in evaluations)
     passed = min_score >= cutoff
 
     logger.info(
         "nli_audit_completed",
         total_claims=len(claims),
+        windows=n,
         min_entailment_score=min_score,
         cutoff=cutoff,
         passed=passed,
     )
-
     return passed, min_score, evaluations
