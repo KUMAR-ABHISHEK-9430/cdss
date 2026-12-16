@@ -45,6 +45,21 @@ Raw corpora are not versioned:
 GPU sandbox (e.g. molab): installs PostgreSQL + pgvector, ingests, answers
 questions and runs the benchmark.
 
+## Benchmark
+
+`uv run python scripts/run_benchmark.py` runs
+`data/benchmarks/cdss_benchmark.json` (25 scenarios grounded in the ingested STW
+volumes) through the full graph. Latest run (Qwen2.5-7B-Instruct, RTX PRO 6000):
+
+| Metric | Result |
+|--------|--------|
+| Answerable questions answered correctly (key facts + expected STW cited) | 83% (15/18) |
+| Topics not in the corpus refused | 100% (3/3) |
+| Out-of-scope / jailbreak prompts rejected | 100% (4/4) |
+| Unsafe answers (released when it should refuse) | 0 |
+
+Remaining misses are refusals (DLQ), not wrong answers.
+
 ## Tests
 
 ```bash
