@@ -95,7 +95,7 @@ class IngestionPayload(BaseModel):
 
 
 class ChunkMetadata(BaseModel):
-    """Metadata attached to each chunk stored in Qdrant."""
+    """Metadata attached to each child chunk in the vector store."""
     document_id: str
     parent_id: str
     chunk_index: int = Field(ge=0)
@@ -125,7 +125,7 @@ class ParentChunk(BaseModel):
 
 
 class ChildChunk(BaseModel):
-    """A child chunk (256 tokens) that gets embedded and stored in Qdrant."""
+    """A child chunk (256 tokens) that gets embedded and stored in pgvector."""
     chunk_id: str
     parent_id: str
     document_id: str

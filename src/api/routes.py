@@ -91,7 +91,7 @@ async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryR
 async def health_check() -> dict[str, Any]:
     """Health check for API, databases, and graph engine."""
     from src.infra.database import test_connection as test_db
-    from src.infra.qdrant_setup import verify_collection
+    from src.infra.vector_store import verify_vector_store
 
     db_ok = False
     try:
@@ -99,16 +99,19 @@ async def health_check() -> dict[str, Any]:
     except Exception:
         db_ok = False
 
-    qdrant_ok = False
+    vector_store_ok = False
+    indexed_chunks = 0
     try:
-        verify_collection()
-        qdrant_ok = True
+        info = verify_vector_store()
+        vector_store_ok = info.get("pgvector_version") is not None
+        indexed_chunks = int(info.get("active_chunks", 0))
     except Exception:
-        qdrant_ok = False
+        vector_store_ok = False
 
     return {
-        "status": "healthy" if (db_ok and qdrant_ok) else "degraded",
+        "status": "healthy" if (db_ok and vector_store_ok) else "degraded",
         "database_connected": db_ok,
-        "qdrant_connected": qdrant_ok,
+        "vector_store_ready": vector_store_ok,
+        "indexed_chunks": indexed_chunks,
         "langgraph_initialized": True,
     }

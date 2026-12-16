@@ -174,6 +174,7 @@ def run_ingestion(
             req.skip_phi_scrub = True
         if dry_run or skip_embed:
             req.skip_embedding = True
+        req.dry_run = dry_run
 
         print(f"[{i}/{len(requests)}] Ingesting {req.document_id} ({req.source_type})...")
         log_memory_usage()
@@ -185,7 +186,7 @@ def run_ingestion(
             print(
                 f"       Success! Pages: {result.total_pages} | "
                 f"Parents: {result.parent_chunks} | Children: {result.child_chunks} | "
-                f"Vectors: {result.qdrant_points} | PHI scrubbed: {result.phi_detections}"
+                f"Vectors: {result.vectors_stored} | PHI scrubbed: {result.phi_detections}"
             )
         else:
             print(f"       FAILED: {result.error}")
@@ -201,14 +202,14 @@ def run_ingestion(
     failed = sum(1 for r in results if not r.success)
     total_parents = sum(r.parent_chunks for r in results)
     total_children = sum(r.child_chunks for r in results)
-    total_vectors = sum(r.qdrant_points for r in results)
+    total_vectors = sum(r.vectors_stored for r in results)
 
     print(f"  Total Processed: {len(results)}")
     print(f"  Successful:      {successful}")
     print(f"  Failed:          {failed}")
     print(f"  Total Parents:   {total_parents} (stored in PostgreSQL parent_chunks)")
     print(f"  Total Children:  {total_children} (embedded by PubMedBERT)")
-    print(f"  Total Vectors:   {total_vectors} (upserted to Qdrant clinical_chunks)")
+    print(f"  Total Vectors:   {total_vectors} (stored in PostgreSQL child_chunks / pgvector)")
     print(f"{'='*70}\n")
 
     return results
@@ -237,7 +238,7 @@ def main() -> None:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Run parsing, scrubbing, and chunking without persisting to DB/Qdrant",
+        help="Run parsing, scrubbing, and chunking without persisting to the database",
     )
     parser.add_argument(
         "--skip-phi",
@@ -247,7 +248,7 @@ def main() -> None:
     parser.add_argument(
         "--skip-embed",
         action="store_true",
-        help="Skip embedding generation and Qdrant upsert",
+        help="Skip embedding generation and vector storage",
     )
 
     args = parser.parse_args()

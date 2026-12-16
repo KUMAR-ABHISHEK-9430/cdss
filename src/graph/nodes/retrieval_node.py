@@ -26,7 +26,7 @@ async def retrieval_node(
     """
     LangGraph Node 2: Hybrid Retrieval & Reranking.
 
-    Retrieves evidence from Qdrant and PostgreSQL, verifies the 0.65 cutoff,
+    Retrieves evidence from PostgreSQL (pgvector + full-text), verifies the 0.65 cutoff,
     and populates retrieved parents for grounded generation.
     """
     query = state.get("query_sanitized", state.get("query_raw", ""))

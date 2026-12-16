@@ -17,10 +17,8 @@ import time
 from typing import Any, Optional
 
 import structlog
-from qdrant_client import QdrantClient
-from qdrant_client.http import models as rest
-
 from src.config import settings
+from src.infra.vector_store import PgVectorStore
 from src.ingestion.embedder import EmbeddingService
 from src.models.retrieval import RetrievalResult, RetrievedParent, ScoredChunk
 from src.retrieval.dense_search import dense_search
@@ -42,11 +40,11 @@ class RetrievalPipeline:
 
     def __init__(
         self,
-        client: Optional[QdrantClient] = None,
+        store: Optional[PgVectorStore] = None,
         embedder: Optional[EmbeddingService] = None,
         reranker: Optional[CrossEncoderRerankerService] = None,
     ) -> None:
-        self.client = client
+        self.store = store
         self.embedder = embedder
         self.reranker = reranker
 
@@ -56,7 +54,7 @@ class RetrievalPipeline:
         top_k: Optional[int] = None,
         expand_kg: bool = True,
         auto_unload: bool = True,
-        query_filter: Optional[rest.Filter] = None,
+        filters: Optional[dict[str, Any]] = None,
         parent_map_override: Optional[dict] = None,
     ) -> RetrievalResult:
         """
@@ -67,7 +65,7 @@ class RetrievalPipeline:
             top_k: Number of final parent chunks to return (default settings.retrieval.final_top_k).
             expand_kg: Whether to perform KG entity expansion.
             auto_unload: Whether to unload models after inference to save memory.
-            query_filter: Optional Qdrant metadata filter.
+            filters: Optional equality filters on child chunk columns.
             parent_map_override: Optional mock parent store dictionary for tests.
 
         Returns:
@@ -101,9 +99,9 @@ class RetrievalPipeline:
             dense_results = dense_search(
                 query=augmented_query,
                 top_k=settings.retrieval.dense_top_k,
-                client=self.client,
+                store=self.store,
                 embedder=self.embedder,
-                query_filter=query_filter,
+                filters=filters,
             )
         except Exception as e:
             logger.error("dense_search_failed", error=str(e))
@@ -114,8 +112,8 @@ class RetrievalPipeline:
             sparse_results = sparse_search(
                 query=augmented_query,
                 top_k=settings.retrieval.sparse_top_k,
-                client=self.client,
-                query_filter=query_filter,
+                store=self.store,
+                filters=filters,
             )
         except Exception as e:
             logger.error("sparse_search_failed", error=str(e))
@@ -193,11 +191,11 @@ def retrieve(
     query: str,
     top_k: Optional[int] = None,
     expand_kg: bool = True,
-    client: Optional[QdrantClient] = None,
+    store: Optional[PgVectorStore] = None,
     embedder: Optional[EmbeddingService] = None,
     reranker: Optional[CrossEncoderRerankerService] = None,
     auto_unload: bool = True,
-    query_filter: Optional[rest.Filter] = None,
+    filters: Optional[dict[str, Any]] = None,
     parent_map_override: Optional[dict] = None,
 ) -> RetrievalResult:
     """
@@ -207,22 +205,22 @@ def retrieve(
         query: Clinical query string.
         top_k: Number of final parent chunks to return.
         expand_kg: Enable KG entity expansion.
-        client: Optional Qdrant client.
+        store: Optional PgVectorStore.
         embedder: Optional embedding service.
         reranker: Optional reranker service.
         auto_unload: Unload models between steps.
-        query_filter: Optional Qdrant payload filter.
+        filters: Optional equality filters on child chunk columns.
         parent_map_override: Optional mock parent chunks dict.
 
     Returns:
         Complete RetrievalResult.
     """
-    pipeline = RetrievalPipeline(client=client, embedder=embedder, reranker=reranker)
+    pipeline = RetrievalPipeline(store=store, embedder=embedder, reranker=reranker)
     return pipeline.run(
         query=query,
         top_k=top_k,
         expand_kg=expand_kg,
         auto_unload=auto_unload,
-        query_filter=query_filter,
+        filters=filters,
         parent_map_override=parent_map_override,
     )

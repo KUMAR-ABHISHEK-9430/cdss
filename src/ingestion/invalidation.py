@@ -1,12 +1,4 @@
-"""
-Knowledge Invalidation & Deprecation Engine — Phase 5 Task 5.2 / 5.8
-
-Implements the two-layer knowledge deprecation protocol:
-  Layer 1 (Soft Invalidation, <100ms): Sets `is_active: false` on old vectors in Qdrant
-           and PostgreSQL ingestion ledger, instantly removing obsolete protocols from retrieval.
-  Layer 2 (Hard Pruning): Permanently deletes superseded document vectors and chunks
-           after a 90-day grace period for regulatory audit compliance.
-"""
+"""Knowledge invalidation: soft (is_active=false) and hard pruning after a grace period."""
 
 from __future__ import annotations
 
@@ -14,41 +6,33 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import structlog
-from qdrant_client import QdrantClient
-from qdrant_client.http import models as rest
 from sqlalchemy import text
 
 from src.infra.database import get_db_session
-from src.infra.qdrant_setup import COLLECTION_NAME, get_qdrant_client
+from src.infra.vector_store import PgVectorStore, get_vector_store
 
 logger = structlog.get_logger(__name__)
 
 
+def _run(db_session, fn):
+    """Run fn on the given session or a new one."""
+    if db_session is not None:
+        return fn(db_session)
+    with get_db_session() as session:
+        return fn(session)
+
+
 def soft_invalidate_document(
     document_id: str,
-    qdrant_client: Optional[QdrantClient] = None,
+    store: Optional[PgVectorStore] = None,
     db_session=None,
 ) -> int:
-    """
-    Soft-invalidate an obsolete document across Qdrant and PostgreSQL.
-
-    Sets is_active=False on all Qdrant chunk payloads and marks
-    the ingestion_ledger record as inactive.
-
-    Args:
-        document_id: The document ID being superseded.
-        qdrant_client: Optional Qdrant client.
-        db_session: Optional SQLAlchemy session.
-
-    Returns:
-        Number of Qdrant points updated.
-    """
+    """Deactivate a document's ledger row and chunks. Returns chunks deactivated."""
     if not document_id:
         return 0
 
     logger.info("soft_invalidating_document", document_id=document_id)
 
-    # 1. Update PostgreSQL Ingestion Ledger
     def _update_ledger(session):
         session.execute(
             text("""
@@ -60,75 +44,45 @@ def soft_invalidate_document(
         )
 
     try:
-        if db_session is not None:
-            _update_ledger(db_session)
-        else:
-            with get_db_session() as session:
-                _update_ledger(session)
+        _run(db_session, _update_ledger)
     except Exception as e:
         logger.error("failed_updating_ledger_invalidation", error=str(e), doc_id=document_id)
 
-    # 2. Update Qdrant vectors payload: is_active = false
-    client = qdrant_client or get_qdrant_client()
+    vs = store or get_vector_store()
     try:
-        filter_doc = rest.Filter(
-            must=[
-                rest.FieldCondition(
-                    key="document_id",
-                    match=rest.MatchValue(value=document_id),
-                )
-            ]
-        )
-        client.set_payload(
-            collection_name=COLLECTION_NAME,
-            payload={"is_active": False},
-            points=filter_doc,
-        )
-        logger.info("qdrant_vectors_soft_invalidated", document_id=document_id)
-        return 1
+        touched = vs.set_document_active(document_id, active=False)
+        logger.info("chunks_soft_invalidated", document_id=document_id, chunks=touched)
+        return touched
     except Exception as e:
-        logger.error("qdrant_soft_invalidation_failed", error=str(e), doc_id=document_id)
+        logger.error("chunk_soft_invalidation_failed", error=str(e), doc_id=document_id)
         return 0
 
 
 def hard_prune_expired_documents(
     retention_days: int = 90,
-    qdrant_client: Optional[QdrantClient] = None,
+    store: Optional[PgVectorStore] = None,
     db_session=None,
 ) -> int:
-    """
-    Permanently delete vectors and parent chunks for inactive documents
-    that were superseded more than retention_days ago.
+    """Delete chunks/parents of documents inactive for retention_days.
 
-    Args:
-        retention_days: Grace period in days (default 90).
-        qdrant_client: Optional Qdrant client.
-        db_session: Optional SQLAlchemy session.
-
-    Returns:
-        Number of documents pruned.
+    The ledger row is kept as an audit record (marked pruned_at).
     """
     cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
     logger.info("running_hard_pruning", retention_days=retention_days, cutoff_date=cutoff_date.isoformat())
-
-    expired_doc_ids: list[str] = []
 
     def _find_expired(session):
         rows = session.execute(
             text("""
                 SELECT document_id FROM ingestion_ledger
                 WHERE is_active = FALSE AND updated_at < :cutoff
+                  AND NOT (metadata ? 'pruned_at')
             """),
             {"cutoff": cutoff_date},
         ).fetchall()
         return [r[0] for r in rows]
 
     try:
-        if db_session is not None:
-            expired_doc_ids = _find_expired(db_session)
-        else:
-            with get_db_session() as session:
-                expired_doc_ids = _find_expired(session)
+        expired_doc_ids: list[str] = _run(db_session, _find_expired)
     except Exception as e:
         logger.error("failed_querying_expired_docs", error=str(e))
         return 0
@@ -137,45 +91,27 @@ def hard_prune_expired_documents(
         logger.info("no_expired_documents_to_prune")
         return 0
 
-    client = qdrant_client or get_qdrant_client()
-
+    vs = store or get_vector_store()
     pruned_count = 0
     for doc_id in expired_doc_ids:
-        # Delete from Qdrant
         try:
-            filter_doc = rest.Filter(
-                must=[
-                    rest.FieldCondition(
-                        key="document_id",
-                        match=rest.MatchValue(value=doc_id),
-                    )
-                ]
-            )
-            client.delete(
-                collection_name=COLLECTION_NAME,
-                points_selector=filter_doc,
-            )
+            vs.delete_document(doc_id)
         except Exception as e:
-            logger.error("failed_deleting_qdrant_points", doc_id=doc_id, error=str(e))
+            logger.error("failed_deleting_child_chunks", doc_id=doc_id, error=str(e))
 
-        # Delete from PostgreSQL parent_chunks and ledger
+        def _delete_records(session, doc_id=doc_id):
+            session.execute(text("DELETE FROM parent_chunks WHERE document_id = :doc_id"), {"doc_id": doc_id})
+            session.execute(
+                text("""
+                    UPDATE ingestion_ledger
+                    SET metadata = metadata || jsonb_build_object('pruned_at', NOW()), total_chunks = 0
+                    WHERE document_id = :doc_id
+                """),
+                {"doc_id": doc_id},
+            )
+
         try:
-            def _delete_records(session):
-                session.execute(
-                    text("DELETE FROM parent_chunks WHERE document_id = :doc_id"),
-                    {"doc_id": doc_id},
-                )
-                session.execute(
-                    text("DELETE FROM ingestion_ledger WHERE document_id = :doc_id"),
-                    {"doc_id": doc_id},
-                )
-
-            if db_session is not None:
-                _delete_records(db_session)
-            else:
-                with get_db_session() as session:
-                    _delete_records(session)
-
+            _run(db_session, _delete_records)
             pruned_count += 1
             logger.info("document_hard_pruned", document_id=doc_id)
         except Exception as e:
@@ -187,20 +123,13 @@ def hard_prune_expired_documents(
 def process_superseded_document(
     new_doc_id: str,
     supersedes_doc_id: Optional[str],
-    qdrant_client: Optional[QdrantClient] = None,
+    store: Optional[PgVectorStore] = None,
     db_session=None,
 ) -> bool:
-    """
-    Hook called during ingestion when a document supersedes an older one.
-    Triggers Layer 1 soft invalidation on the superseded document.
-    """
+    """Soft-invalidate the document that new_doc_id supersedes."""
     if not supersedes_doc_id or supersedes_doc_id == new_doc_id:
         return False
 
     logger.info("detected_superseded_document", new_doc=new_doc_id, superseded_doc=supersedes_doc_id)
-    soft_invalidate_document(
-        document_id=supersedes_doc_id,
-        qdrant_client=qdrant_client,
-        db_session=db_session,
-    )
+    soft_invalidate_document(document_id=supersedes_doc_id, store=store, db_session=db_session)
     return True

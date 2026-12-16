@@ -2,11 +2,13 @@
 Infrastructure Bootstrap — One-shot setup for all databases and collections.
 
 Runs:
-  1. PostgreSQL migrations (DDL for all tables — including knowledge graph tables)
-  2. Qdrant collection creation (dense + sparse vectors)
+  1. PostgreSQL migrations (all tables, pgvector child_chunks, knowledge graph)
+  2. pgvector verification (extension + HNSW/GIN indexed child_chunks table)
+  3. Optional knowledge-graph seed (--seed-kg)
 
 Usage:
-    python scripts/bootstrap_infra.py
+    python scripts/bootstrap_infra.py            # migrations + checks
+    python scripts/bootstrap_infra.py --seed-kg  # also load the drug/condition KG seed
 """
 
 from __future__ import annotations
@@ -40,10 +42,9 @@ def _wait_for_postgres(max_retries: int = 10, delay: float = 2.0) -> bool:
     import psycopg
     from src.config import settings as cfg
 
-    dsn = f"host={cfg.db.host} port={cfg.db.port} dbname={cfg.db.db} user={cfg.db.user} password={cfg.db.password}"
     for attempt in range(1, max_retries + 1):
         try:
-            conn = psycopg.connect(dsn, connect_timeout=3)
+            conn = psycopg.connect(cfg.db.url.replace("postgresql+psycopg://", "postgresql://"), connect_timeout=3)
             conn.close()
             return True
         except Exception:
@@ -52,26 +53,10 @@ def _wait_for_postgres(max_retries: int = 10, delay: float = 2.0) -> bool:
     return False
 
 
-def _wait_for_qdrant(max_retries: int = 10, delay: float = 2.0) -> bool:
-    """Wait until Qdrant health endpoint responds."""
-    import urllib.request
-    from src.config import settings as cfg
-
-    url = f"http://{cfg.qdrant.host}:{cfg.qdrant.port}/healthz"
-    for attempt in range(1, max_retries + 1):
-        try:
-            urllib.request.urlopen(url, timeout=3)
-            return True
-        except Exception:
-            print(f"     ...Waiting for Qdrant (attempt {attempt}/{max_retries})")
-            time.sleep(delay)
-    return False
-
-
 def bootstrap_postgres() -> bool:
     """Run PostgreSQL migrations (includes knowledge graph tables)."""
     print("\n" + "=" * 60)
-    print("  1/2  PostgreSQL — Applying Migrations")
+    print("  1/3  PostgreSQL — Applying Migrations")
     print("=" * 60)
 
     if not _wait_for_postgres():
@@ -97,32 +82,36 @@ def bootstrap_postgres() -> bool:
         return False
 
 
-def bootstrap_qdrant() -> bool:
-    """Create Qdrant collection with hybrid vectors."""
+def bootstrap_vector_store() -> bool:
+    """Check pgvector and the child_chunks table."""
     print("\n" + "=" * 60)
-    print("  2/2  Qdrant — Creating Collection")
+    print("  2/3  pgvector — Verifying Vector Store")
     print("=" * 60)
+    try:
+        from src.infra.vector_store import verify_vector_store
 
-    if not _wait_for_qdrant():
-        print("  ✗  Could not connect to Qdrant after retries.")
-        print("     Is Qdrant running? Try: docker compose up -d qdrant")
+        info = verify_vector_store()
+        print(f"  ✓  pgvector {info['pgvector_version']} | chunks={info['chunks']} | documents={info['documents']}")
+        return info["pgvector_version"] is not None
+    except Exception as e:
+        print(f"  ✗  Vector store check failed: {e}")
         return False
 
+
+def bootstrap_knowledge_graph() -> bool:
+    """Load the knowledge-graph seed."""
+    print("\n" + "=" * 60)
+    print("  3/3  Knowledge Graph — Loading Seed")
+    print("=" * 60)
     try:
-        from src.infra.qdrant_setup import create_clinical_collection, verify_collection, get_qdrant_client
+        from src.ingestion.kg_loader import load_kg_seed
 
-        client = get_qdrant_client()
-        create_clinical_collection(client)
-        info = verify_collection(client)
-
-        print(f"  ✓  Collection: {info['name']}")
-        print(f"     Status: {info['status']}")
-        print(f"     Dense dim: {info['dense_dim']}")
-        print(f"     Points: {info['points_count']}")
+        counts = load_kg_seed()
+        for key, value in counts.items():
+            print(f"  ✓  {key}: {value}")
         return True
     except Exception as e:
-        print(f"  ✗  Qdrant setup failed: {e}")
-        print(f"     Is Qdrant running? Try: docker compose up -d qdrant")
+        print(f"  ✗  Knowledge graph seed failed: {e}")
         return False
 
 
@@ -133,8 +122,10 @@ def main():
 
     results = {
         "PostgreSQL": bootstrap_postgres(),
-        "Qdrant": bootstrap_qdrant(),
+        "pgvector": bootstrap_vector_store(),
     }
+    if "--seed-kg" in sys.argv:
+        results["Knowledge graph"] = bootstrap_knowledge_graph()
 
     print("\n" + "=" * 60)
     print("  Summary")

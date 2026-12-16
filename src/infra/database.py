@@ -133,6 +133,7 @@ def verify_tables() -> dict[str, bool]:
         "ingestion_ledger",
         "clinical_rag_dlq",
         "parent_chunks",
+        "child_chunks",
         "drug_registry",
         # Knowledge graph tables (replacing Neo4j)
         "conditions",

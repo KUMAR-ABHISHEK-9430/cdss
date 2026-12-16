@@ -8,9 +8,11 @@ End-to-end document ingestion with sequential model loading:
   Stage 3: SIGN     — SHA-256 + HMAC (no model needed)
   Stage 4: CHUNK    — Split into parent/child chunks (no model needed)
   Stage 5: EMBED    — Load PubMedBERT → encode chunks → UNLOAD PubMedBERT
-  Stage 6: PERSIST  — Upsert to Qdrant + store parents in PostgreSQL
+  Stage 6: PERSIST  — Store parents, then upsert embedded children (pgvector)
 
-Peak RAM never holds Docling AND PubMedBERT simultaneously.
+With sequential loading enabled, peak RAM never holds Docling AND PubMedBERT
+simultaneously. On GPU machines set INGESTION_SEQUENTIAL_MODEL_LOADING=false
+to keep the embedder warm across documents.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ class IngestionRequest:
     supersedes_doc_id: str | None = None
     skip_phi_scrub: bool = False
     skip_embedding: bool = False
+    dry_run: bool = False  # parse, scrub and chunk only; no database writes
 
 
 @dataclass
@@ -55,7 +58,7 @@ class IngestionResult:
     success: bool
     parent_chunks: int = 0
     child_chunks: int = 0
-    qdrant_points: int = 0
+    vectors_stored: int = 0
     phi_detections: int = 0
     total_pages: int = 0
     text_length: int = 0
@@ -169,20 +172,21 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
 
         from src.ingestion.crypto_signing import register_in_ledger
 
-        register_in_ledger(
-            document_id=request.document_id,
-            title=request.title,
-            publisher=request.publisher,
-            publication_date=request.publication_date,
-            evidence_tier=request.evidence_tier,
-            content=full_text,
-            source_filename=file_path.name,
-            source_url=request.source_url,
-            total_pages=processed_doc.total_pages,
-            jurisdiction=request.jurisdiction,
-            version=request.version,
-            supersedes_doc_id=request.supersedes_doc_id,
-        )
+        if not request.dry_run:
+            register_in_ledger(
+                document_id=request.document_id,
+                title=request.title,
+                publisher=request.publisher,
+                publication_date=request.publication_date,
+                evidence_tier=request.evidence_tier,
+                content=full_text,
+                source_filename=file_path.name,
+                source_url=request.source_url,
+                total_pages=processed_doc.total_pages,
+                jurisdiction=request.jurisdiction,
+                version=request.version,
+                supersedes_doc_id=request.supersedes_doc_id,
+            )
 
         # ===============================================================
         # Stage 4: CHUNK — Split into parent/child chunks
@@ -200,47 +204,48 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
         )
 
         # ===============================================================
-        # Stage 5: EMBED — Encode child chunks with PubMedBERT
+        # Stage 5 + 6: PERSIST parents, EMBED children, PERSIST children
+        # Parents go first: child_chunks.parent_id is a foreign key.
         # ===============================================================
-        qdrant_points = 0
+        from src.ingestion.parent_store import store_parent_chunks
 
-        if not request.skip_embedding and child_chunks:
+        if not request.dry_run:
+            store_parent_chunks(parent_chunks)
+
+        vectors_stored = 0
+        if not request.skip_embedding and not request.dry_run and child_chunks:
             logger.info(
                 "stage_5_embed",
                 document_id=request.document_id,
                 chunks=len(child_chunks),
             )
 
-            from src.ingestion.embedder import EmbeddingService, upsert_to_qdrant
+            from src.ingestion.embedder import get_embedding_service, upsert_chunks
 
-            embedding_service = EmbeddingService()
+            embedding_service = get_embedding_service()
             try:
                 embedded = embedding_service.embed_chunks(child_chunks)
-
-                # ===============================================================
-                # Stage 6: PERSIST — Upsert to Qdrant + store parents
-                # ===============================================================
                 logger.info("stage_6_persist", document_id=request.document_id)
-
-                qdrant_points = upsert_to_qdrant(embedded)
+                vectors_stored = upsert_chunks(embedded)
             finally:
-                # UNLOAD PubMedBERT to free RAM
-                embedding_service.unload()
-                logger.info("stage_5_models_unloaded")
+                if settings.ingestion.sequential_model_loading:
+                    embedding_service.unload()
+                    logger.info("stage_5_models_unloaded")
 
-        # Store parent chunks in PostgreSQL
-        from src.ingestion.parent_store import store_parent_chunks
-        store_parent_chunks(parent_chunks)
+        # Update ledger with chunk count and retire any superseded version
+        if not request.dry_run:
+            _update_chunk_count(request.document_id, len(child_chunks))
+            if request.supersedes_doc_id:
+                from src.ingestion.invalidation import process_superseded_document
 
-        # Update ledger with chunk count
-        _update_chunk_count(request.document_id, len(child_chunks))
+                process_superseded_document(request.document_id, request.supersedes_doc_id)
 
         result = IngestionResult(
             document_id=request.document_id,
             success=True,
             parent_chunks=len(parent_chunks),
             child_chunks=len(child_chunks),
-            qdrant_points=qdrant_points,
+            vectors_stored=vectors_stored,
             phi_detections=len(phi_detections),
             total_pages=processed_doc.total_pages,
             text_length=len(full_text),

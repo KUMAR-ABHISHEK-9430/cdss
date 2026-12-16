@@ -9,83 +9,90 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field, field_validator
+from urllib.parse import quote_plus
+
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 # Project root is the directory containing this file's parent
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+_ENV_FILE = str(PROJECT_ROOT / ".env")
 
 
 class DatabaseSettings(BaseSettings):
-    """PostgreSQL — primary data store for DLQ, ingestion ledger, parent chunks."""
+    """PostgreSQL connection. Reads PG* (libpq) or POSTGRES_* variables; DATABASE_URL overrides."""
 
-    model_config = SettingsConfigDict(env_prefix="POSTGRES_")
+    model_config = SettingsConfigDict(env_file=_ENV_FILE, extra="ignore")
 
-    host: str = "localhost"
-    port: int = 5434
-    db: str = "medical_rag"
-    user: str = "medical_rag"
-    password: str = "changeme_in_production"
+    host: str = Field(default="localhost", validation_alias=AliasChoices("PGHOST", "POSTGRES_HOST"))
+    port: int = Field(default=5434, validation_alias=AliasChoices("PGPORT", "POSTGRES_PORT"))
+    db: str = Field(default="medical_rag", validation_alias=AliasChoices("PGDATABASE", "POSTGRES_DB"))
+    user: str = Field(default="medical_rag", validation_alias=AliasChoices("PGUSER", "POSTGRES_USER"))
+    password: str = Field(
+        default="changeme_in_production", validation_alias=AliasChoices("PGPASSWORD", "POSTGRES_PASSWORD")
+    )
+    sslmode: Optional[str] = Field(default=None, validation_alias=AliasChoices("PGSSLMODE", "POSTGRES_SSLMODE"))
+    database_url: Optional[str] = Field(default=None, validation_alias=AliasChoices("DATABASE_URL"))
 
     @property
     def url(self) -> str:
-        return f"postgresql+psycopg://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}"
-
-    @property
-    def async_url(self) -> str:
-        return f"postgresql+psycopg_async://{self.user}:{self.password}@{self.host}:{self.port}/{self.db}"
-
-
-class QdrantSettings(BaseSettings):
-    """Qdrant — vector database for hybrid dense+sparse retrieval."""
-
-    model_config = SettingsConfigDict(env_prefix="QDRANT_")
-
-    host: str = "localhost"
-    port: int = 6333
-    grpc_port: int = 6334
-    api_key: Optional[str] = None
-
-
+        if self.database_url:
+            return self.database_url
+        base = f"postgresql+psycopg://{quote_plus(self.user)}:{quote_plus(self.password)}@{self.host}:{self.port}/{self.db}"
+        return f"{base}?sslmode={self.sslmode}" if self.sslmode else base
 
 
 class RedisSettings(BaseSettings):
     """Redis — OPTIONAL, only for query caching when needed."""
 
-    model_config = SettingsConfigDict(env_prefix="REDIS_")
+    model_config = SettingsConfigDict(env_prefix="REDIS_", env_file=_ENV_FILE, extra="ignore")
 
     url: str = "redis://localhost:6379/0"
     enabled: bool = False  # Disabled by default; PostgreSQL handles parent chunks
 
 
 class LLMSettings(BaseSettings):
-    """LLM inference configuration (LangChain ChatOpenAI / CLIProxyAPI)."""
+    """Generation LLM. backend: hf (transformers), openai (compatible endpoint) or mock."""
 
-    model_config = SettingsConfigDict(env_prefix="LLM_")
+    model_config = SettingsConfigDict(env_prefix="LLM_", env_file=_ENV_FILE, extra="ignore")
 
-    base_url: str = "http://127.0.0.1:8317/v1"
-    api_key: str = "123456"
-    model: str = "gemini-3.8-flash-high"
+    backend: str = "hf"
+    model: str = "Qwen/Qwen2.5-7B-Instruct"
+    device: str = "auto"  # auto | cuda | cpu
+    dtype: str = "bfloat16"
+    load_in_4bit: bool = False
+    max_new_tokens: int = 768
+    # openai backend only
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
     timeout: int = 120
     max_retries: int = 2
 
+    @field_validator("backend")
+    @classmethod
+    def validate_backend(cls, v: str) -> str:
+        v = v.lower()
+        if v not in {"hf", "openai", "mock"}:
+            raise ValueError(f"LLM_BACKEND must be one of hf, openai, mock (got {v!r})")
+        return v
+
 
 class ModelSettings(BaseSettings):
-    """ML model paths and identifiers."""
+    """Encoder model identifiers (embeddings, reranker, NLI)."""
 
-    model_config = SettingsConfigDict(env_prefix="")
+    model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     embedding_model: str = "NeuML/pubmedbert-base-embeddings"
     reranker_model: str = "BAAI/bge-reranker-large"
-    nli_model: str = "microsoft/deberta-v3-large-mnli"
-    clinical_llm_model: str = "BioMistral/BioMistral-7B"
+    nli_model: str = "cross-encoder/nli-deberta-v3-large"
+    model_device: str = "auto"
 
 
 class ThresholdSettings(BaseSettings):
     """Clinical safety thresholds — these are non-negotiable cutoffs."""
 
-    model_config = SettingsConfigDict(env_prefix="")
+    model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     rerank_score_threshold: float = Field(default=0.65, description="Minimum reranker score to proceed with generation")
     nli_entailment_threshold: float = Field(default=0.98, description="Minimum NLI entailment score for claim verification")
@@ -99,24 +106,25 @@ class ThresholdSettings(BaseSettings):
 
 
 class VectorSettings(BaseSettings):
-    """Vector index configuration for Qdrant."""
+    """pgvector index configuration (must match migration 006)."""
 
-    model_config = SettingsConfigDict(env_prefix="")
+    model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     dense_vector_dim: int = 768  # PubMedBERT base output dimension
     hnsw_m: int = 16
     hnsw_ef_construct: int = 128
+    hnsw_ef_search: int = 100
 
 
 class IngestionSettings(BaseSettings):
     """Document ingestion pipeline configuration."""
 
-    model_config = SettingsConfigDict(env_prefix="INGESTION_")
+    model_config = SettingsConfigDict(env_prefix="INGESTION_", env_file=_ENV_FILE, extra="ignore")
 
     # OCR settings
     ocr_enabled: bool = True
     ocr_languages: list[str] = Field(default_factory=lambda: ["en"])
-    ocr_use_gpu: bool = False  # Set True if CUDA available
+    ocr_use_gpu: bool = False  # Set True if CUDA available (Docling/EasyOCR only)
     ocr_confidence_threshold: float = 0.5
 
     # Table extraction
@@ -125,14 +133,14 @@ class IngestionSettings(BaseSettings):
     # Embedding batch size (lower = less memory)
     embedding_batch_size: int = 32
 
-    # Force sequential model loading to save memory
+    # Unload models between stages (low RAM); set false on GPU machines
     sequential_model_loading: bool = True
 
 
 class RetrievalSettings(BaseSettings):
     """Hybrid retrieval configuration."""
 
-    model_config = SettingsConfigDict(env_prefix="RETRIEVAL_")
+    model_config = SettingsConfigDict(env_prefix="RETRIEVAL_", env_file=_ENV_FILE, extra="ignore")
 
     dense_top_k: int = 50
     sparse_top_k: int = 50
@@ -146,14 +154,13 @@ class Settings(BaseSettings):
     """Root settings — aggregates all subsettings."""
 
     model_config = SettingsConfigDict(
-        env_file=str(PROJECT_ROOT / ".env"),
+        env_file=_ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )
 
     # Sub-configurations
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
-    qdrant: QdrantSettings = Field(default_factory=QdrantSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
     models: ModelSettings = Field(default_factory=ModelSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)

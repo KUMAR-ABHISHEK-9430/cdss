@@ -19,7 +19,7 @@ from typing import Optional
 import structlog
 
 from src.config import settings
-from src.ingestion.memory_utils import free_memory
+from src.ingestion.memory_utils import free_memory, resolve_device
 from src.models.retrieval import ScoredChunk
 
 logger = structlog.get_logger(__name__)
@@ -47,7 +47,8 @@ class CrossEncoderRerankerService:
         from sentence_transformers import CrossEncoder
 
         logger.info("loading_reranker_model", model=self.model_name)
-        self._model = CrossEncoder(self.model_name)
+        device = resolve_device(settings.models.model_device)
+        self._model = CrossEncoder(self.model_name, device=device, max_length=512)
         logger.info("reranker_model_loaded", model=self.model_name)
 
     def unload(self) -> None:

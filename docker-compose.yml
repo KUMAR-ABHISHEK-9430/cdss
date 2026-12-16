@@ -1,9 +1,9 @@
-version: "3.9"
-
 services:
   # =========================================================================
-  # PostgreSQL — Primary data store
-  # Handles: DLQ, ingestion ledger, parent chunk store, drug registry
+  # PostgreSQL + pgvector — the single data store
+  # Vectors (HNSW), full-text search, parent chunks, ingestion ledger,
+  # DLQ and knowledge graph all live here.
+  # Migrations in infra/migrations run automatically on first start.
   # =========================================================================
   postgres:
     image: pgvector/pgvector:pg16
@@ -25,27 +25,26 @@ services:
       retries: 5
 
   # =========================================================================
-  # Qdrant — Vector database for hybrid dense+sparse search
+  # API — FastAPI service (optional; needs a GPU or LLM_BACKEND=openai)
+  #   docker compose --profile api up
   # =========================================================================
-  qdrant:
-    image: qdrant/qdrant:v1.12.5
-    container_name: medical_rag_qdrant
-    restart: unless-stopped
-    ports:
-      - "${QDRANT_PORT:-6333}:6333"
-      - "${QDRANT_GRPC_PORT:-6334}:6334"
-    volumes:
-      - qdrant_data:/qdrant/storage
+  api:
+    profiles: ["api"]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
     environment:
-      QDRANT__SERVICE__GRPC_PORT: 6334
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:6333/"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      PGHOST: postgres
+      PGPORT: 5432
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
 
 volumes:
   postgres_data:
     driver: local
-  qdrant_data:
+  hf_cache:
     driver: local

@@ -13,7 +13,7 @@ from src.retrieval.parent_fetcher import fetch_and_assemble_parents, format_cita
 from src.retrieval.pipeline import RetrievalPipeline, get_retrieval_pipeline, retrieve
 from src.retrieval.reranker import CrossEncoderRerankerService, rerank_candidates
 from src.retrieval.rrf_fusion import fuse_dense_and_sparse
-from src.retrieval.sparse_search import build_query_sparse_vector, sparse_search
+from src.retrieval.sparse_search import build_lexical_query, sparse_search
 
 __all__ = [
     "ScoredChunk",
@@ -21,7 +21,7 @@ __all__ = [
     "RetrievalResult",
     "dense_search",
     "sparse_search",
-    "build_query_sparse_vector",
+    "build_lexical_query",
     "fuse_dense_and_sparse",
     "CrossEncoderRerankerService",
     "rerank_candidates",

@@ -2,8 +2,8 @@
 Comprehensive Test Suite for Hybrid Search & Reranking Engine — Phase 3
 
 Tests:
-  - Dense vector retrieval with Qdrant mock
-  - Sparse BM25-style term-frequency retrieval
+  - Dense vector retrieval against a mocked pgvector store
+  - Sparse full-text (tsquery) retrieval and lexical query construction
   - Reciprocal Rank Fusion (RRF k=60) arithmetic and deduplication
   - Cross-Encoder Reranker with sigmoid calibration and memory lifecycle
   - Evidence hierarchy weighting (Tier 1 statutory preference) and threshold cutoff
@@ -17,9 +17,9 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-from qdrant_client.http import models as rest
 
 from src.config import settings
+from src.infra.vector_store import ChunkRow, build_lexical_query, to_pgvector_literal
 from src.models.ingestion import EvidenceTier, ParentChunk
 from src.models.retrieval import RetrievalResult, RetrievedParent, ScoredChunk
 from src.retrieval.dense_search import dense_search
@@ -40,10 +40,7 @@ from src.retrieval.reranker import (
     rerank_candidates,
 )
 from src.retrieval.rrf_fusion import fuse_dense_and_sparse
-from src.retrieval.sparse_search import (
-    build_query_sparse_vector,
-    sparse_search,
-)
+from src.retrieval.sparse_search import sparse_search
 
 
 # ===========================================================================
@@ -58,36 +55,30 @@ def test_dense_search_empty_query():
     assert result_spaces == []
 
 
-def test_dense_search_with_mock_client():
-    """Verify dense_search encodes text, queries Qdrant with 'dense' vector, and parses response."""
-    mock_client = MagicMock()
+def _row(chunk_id, parent_id, document_id, content, tier=1, source="stw", page=None, section=None, disease=None, score=0.5):
+    return ChunkRow(
+        chunk_id=chunk_id, parent_id=parent_id, document_id=document_id, content=content,
+        evidence_tier=tier, source_type=source, page_number=page, section=section,
+        disease=disease, score=score,
+    )
+
+
+def test_dense_search_with_mock_store():
+    """dense_search embeds the query, asks the store for neighbours and maps rows to ScoredChunks."""
+    mock_store = MagicMock()
     mock_embedder = MagicMock()
     mock_embedder.embed_texts.return_value = [[0.1] * 768]
     mock_embedder.is_loaded = True
-
-    # Construct mock Qdrant response
-    mock_point_1 = MagicMock()
-    mock_point_1.id = "chunk_001"
-    mock_point_1.score = 0.88
-    mock_point_1.payload = {
-        "parent_id": "parent_001",
-        "document_id": "doc_stw_01",
-        "content": "ICMR Standard Treatment Workflow for Type 2 Diabetes Mellitus.",
-        "evidence_tier": 1,
-        "source_type": "stw",
-        "page_number": 2,
-        "section": "Management",
-        "disease": "Diabetes",
-    }
-
-    mock_response = MagicMock()
-    mock_response.points = [mock_point_1]
-    mock_client.query_points.return_value = mock_response
+    mock_store.dense_search.return_value = [
+        _row("chunk_001", "parent_001", "doc_stw_01",
+             "ICMR Standard Treatment Workflow for Type 2 Diabetes Mellitus.",
+             tier=1, page=2, section="Management", disease="Diabetes", score=0.88)
+    ]
 
     results = dense_search(
         query="metformin dosage in type 2 diabetes",
         top_k=10,
-        client=mock_client,
+        store=mock_store,
         embedder=mock_embedder,
     )
 
@@ -99,64 +90,54 @@ def test_dense_search_with_mock_client():
     assert chunk.dense_rank == 1
     assert chunk.evidence_tier == EvidenceTier.TIER_1_STATUTORY
     assert chunk.source_type == "stw"
+    mock_store.dense_search.assert_called_once_with([0.1] * 768, top_k=10, filters=None)
 
-    # Verify query_points was called correctly
-    mock_client.query_points.assert_called_once_with(
-        collection_name="clinical_chunks",
-        query=[0.1] * 768,
-        using="dense",
-        limit=10,
-        query_filter=None,
-    )
+
+def test_pgvector_literal_format():
+    """Vectors are serialized in pgvector's '[x,y,...]' text format."""
+    literal = to_pgvector_literal([0.5, -1, 0.25])
+    assert literal.startswith("[") and literal.endswith("]")
+    assert [float(x) for x in literal[1:-1].split(",")] == [0.5, -1.0, 0.25]
 
 
 # ===========================================================================
 # 2. Sparse Search Tests
 # ===========================================================================
 
-def test_build_query_sparse_vector():
-    """Verify query sparse vector indices and log-normalized weights are created."""
-    mock_vocab = {"metformin": 101, "diabetes": 102, "treatment": 103}
-    indices, values = build_query_sparse_vector("metformin diabetes", vocab=mock_vocab)
+def test_build_lexical_query_ors_informative_terms():
+    """Stopwords are dropped, terms are OR-ed and hyphenated words become phrases."""
+    q = build_lexical_query("What is the first-line dose of metformin for diabetes?")
+    assert "(first <-> line)" in q
+    assert "metformin" in q and "diabetes" in q
+    assert " | " in q
+    for stop in ("what", "the", "for"):
+        assert stop not in q.split(" | ")
 
-    assert len(indices) == 2
-    assert 101 in indices
-    assert 102 in indices
-    assert all(v > 0.0 for v in values)
+
+def test_build_lexical_query_rejects_special_characters():
+    """Only safe tsquery tokens survive (no operators injected from user text)."""
+    q = build_lexical_query("dengue & !shock | (NS1) <script>")
+    assert "&" not in q and "!" not in q and "<script>" not in q
+    assert "dengue" in q and "ns1" in q
 
 
 def test_sparse_search_empty_query():
-    """Empty query should return empty list."""
-    assert sparse_search("") == []
+    """Empty or stopword-only queries return an empty list without touching the store."""
+    mock_store = MagicMock()
+    assert sparse_search("", store=mock_store) == []
+    assert sparse_search("what is the", store=mock_store) == []
+    mock_store.sparse_search.assert_not_called()
 
 
-def test_sparse_search_with_mock_client():
-    """Verify sparse_search queries Qdrant with named 'sparse' vector."""
-    mock_client = MagicMock()
-    mock_vocab = {"paracetamol": 201, "dosage": 202}
+def test_sparse_search_with_mock_store():
+    """sparse_search maps full-text rows to ScoredChunks with sparse rank and score."""
+    mock_store = MagicMock()
+    mock_store.sparse_search.return_value = [
+        _row("chunk_002", "parent_002", "doc_cdsco_01", "Paracetamol 500mg - 1000mg every 4-6 hours.",
+             tier=1, source="cdsco", page=5, section="Dosage", score=3.45)
+    ]
 
-    mock_point = MagicMock()
-    mock_point.id = "chunk_002"
-    mock_point.score = 3.45
-    mock_point.payload = {
-        "parent_id": "parent_002",
-        "document_id": "doc_cdsco_01",
-        "content": "Paracetamol 500mg - 1000mg every 4-6 hours.",
-        "evidence_tier": 1,
-        "source_type": "cdsco",
-        "page_number": 5,
-        "section": "Dosage",
-    }
-    mock_response = MagicMock()
-    mock_response.points = [mock_point]
-    mock_client.query_points.return_value = mock_response
-
-    results = sparse_search(
-        query="paracetamol dosage",
-        top_k=5,
-        client=mock_client,
-        vocab=mock_vocab,
-    )
+    results = sparse_search(query="paracetamol dosage", top_k=5, store=mock_store)
 
     assert len(results) == 1
     chunk = results[0]
@@ -164,11 +145,7 @@ def test_sparse_search_with_mock_client():
     assert chunk.sparse_score == 3.45
     assert chunk.sparse_rank == 1
     assert chunk.evidence_tier == EvidenceTier.TIER_1_STATUTORY
-
-    mock_client.query_points.assert_called_once()
-    call_kwargs = mock_client.query_points.call_args[1]
-    assert call_kwargs["using"] == "sparse"
-    assert call_kwargs["limit"] == 5
+    mock_store.sparse_search.assert_called_once_with("paracetamol dosage", top_k=5, filters=None)
 
 
 # ===========================================================================
@@ -543,28 +520,16 @@ def test_expand_query_graceful_on_db_error():
 
 def test_retrieval_pipeline_end_to_end():
     """Verify complete end-to-end pipeline execution with mocks."""
-    mock_client = MagicMock()
+    mock_store = MagicMock()
     mock_embedder = MagicMock()
     mock_embedder.embed_texts.return_value = [[0.1] * 768]
     mock_embedder.is_loaded = False
 
-    # Qdrant query_points mock
-    mock_point = MagicMock()
-    mock_point.id = "chunk_diab_1"
-    mock_point.score = 0.85
-    mock_point.payload = {
-        "parent_id": "parent_diab_1",
-        "document_id": "doc_stw_diab",
-        "content": "Metformin 500mg BD after meals is standard first line.",
-        "evidence_tier": 1,
-        "source_type": "stw",
-        "page_number": 4,
-        "section": "Management",
-        "disease": "Diabetes",
-    }
-    mock_response = MagicMock()
-    mock_response.points = [mock_point]
-    mock_client.query_points.return_value = mock_response
+    row = _row("chunk_diab_1", "parent_diab_1", "doc_stw_diab",
+               "Metformin 500mg BD after meals is standard first line.",
+               tier=1, page=4, section="Management", disease="Diabetes", score=0.85)
+    mock_store.dense_search.return_value = [row]
+    mock_store.sparse_search.return_value = [row]
 
     # Reranker mock
     mock_reranker = MagicMock()
@@ -599,7 +564,7 @@ def test_retrieval_pipeline_end_to_end():
     }
 
     pipeline = RetrievalPipeline(
-        client=mock_client,
+        store=mock_store,
         embedder=mock_embedder,
         reranker=mock_reranker,
     )

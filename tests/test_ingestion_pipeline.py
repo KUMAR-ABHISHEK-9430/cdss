@@ -165,14 +165,20 @@ class TestStwConverter:
 # PHI Scrubber Tests
 # ============================================================================
 
+@pytest.fixture(scope="module")
+def phi_engines():
+    """Load Presidio once per module (spaCy model load is slow)."""
+    from src.safety.phi_scrubber import initialize_indian_clinical_anonymizer
+
+    return initialize_indian_clinical_anonymizer()
+
+
 class TestPhiScrubber:
     """Test Indian PHI detection and anonymization."""
 
-    @pytest.fixture(scope="module")
-    def scrubber(self):
-        from src.safety.phi_scrubber import initialize_indian_clinical_anonymizer
-        analyzer, anonymizer = initialize_indian_clinical_anonymizer()
-        return analyzer, anonymizer
+    @pytest.fixture
+    def scrubber(self, phi_engines):
+        return phi_engines
 
     def test_aadhaar_detection(self, scrubber):
         from src.safety.phi_scrubber import scrub_phi_safely
@@ -467,27 +473,41 @@ class TestMemoryUtils:
 class TestEmbeddingService:
     """Test embedding service with mocked model."""
 
-    def test_sparse_vector_computation(self):
-        from src.ingestion.embedder import _compute_sparse_vector
+    def test_embed_chunks_builds_store_rows(self):
+        """embed_chunks pairs each chunk with its vector and flattens metadata for the store."""
+        from src.ingestion.embedder import EmbeddingService
+        from src.models.ingestion import ChildChunk, ChunkMetadata, EvidenceTier
 
-        sparse = _compute_sparse_vector("metformin diabetes treatment efficacy")
+        service = EmbeddingService()
+        service._model = MagicMock()
+        service._model.encode.return_value = MagicMock(tolist=lambda: [[0.1] * 768, [0.2] * 768])
 
-        assert "metformin" in sparse
-        assert "diabetes" in sparse
-        assert all(v > 0 for v in sparse.values())
+        chunks = [
+            ChildChunk(
+                chunk_id=f"c{i}", parent_id="p0", document_id="doc", content=f"text {i}",
+                token_count=2, chunk_index=i,
+                metadata=ChunkMetadata(
+                    document_id="doc", parent_id="p0", chunk_index=i,
+                    evidence_tier=EvidenceTier.TIER_1_STATUTORY, source_type="stw", token_count=2,
+                ),
+            )
+            for i in range(2)
+        ]
+        rows = service.embed_chunks(chunks)
 
-    def test_sparse_vector_empty(self):
-        from src.ingestion.embedder import _compute_sparse_vector
+        assert [r["chunk_id"] for r in rows] == ["c0", "c1"]
+        assert len(rows[0]["dense_vector"]) == 768
+        assert rows[0]["metadata"]["evidence_tier"] == 1
+        assert rows[1]["metadata"]["parent_id"] == "p0"
 
-        sparse = _compute_sparse_vector("")
-        assert sparse == {}
+    def test_upsert_chunks_delegates_to_store(self):
+        """upsert_chunks hands rows to the vector store and returns its count."""
+        from src.ingestion.embedder import upsert_chunks
 
-    def test_sparse_vector_repeated_terms(self):
-        from src.ingestion.embedder import _compute_sparse_vector
-
-        sparse = _compute_sparse_vector("diabetes diabetes diabetes")
-        # Repeated term should have higher weight than single occurrence
-        assert sparse["diabetes"] > 1.0
+        store = MagicMock()
+        store.upsert_chunks.return_value = 3
+        assert upsert_chunks([{"chunk_id": "a"}] * 3, store=store) == 3
+        store.upsert_chunks.assert_called_once()
 
 
 # ============================================================================

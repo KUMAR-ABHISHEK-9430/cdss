@@ -14,7 +14,7 @@ from src.models.ingestion import EvidenceTier
 
 
 class ScoredChunk(BaseModel):
-    """A child chunk retrieved from Qdrant with associated similarity scores."""
+    """A child chunk retrieved from the pgvector store with associated similarity scores."""
     chunk_id: str
     parent_id: str
     document_id: str

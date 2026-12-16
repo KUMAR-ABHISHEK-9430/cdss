@@ -1,59 +1,16 @@
-"""
-Embedding Pipeline — Phase 2 Task 2.10
-
-Batch-encodes child chunks using PubMedBERT (NeuML/pubmedbert-base-embeddings)
-and generates sparse vectors for hybrid search.
-
-Memory Strategy:
-  - PubMedBERT is loaded only when embed() is called
-  - After embedding, the model can be explicitly unloaded via unload()
-  - Batch size is configurable to control peak memory
-
-Dense Vectors:  PubMedBERT → 768-dim cosine embeddings
-Sparse Vectors: Simple term frequency (IDF computed later with corpus stats)
-"""
+"""Embedding pipeline: PubMedBERT (768-dim, normalized) vectors stored in pgvector."""
 
 from __future__ import annotations
 
-import re
-from collections import Counter
 from typing import Optional
 
 import structlog
 
 from src.config import settings
-from src.ingestion.memory_utils import free_memory
+from src.ingestion.memory_utils import free_memory, resolve_device
 from src.models.ingestion import ChildChunk
 
 logger = structlog.get_logger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# Sparse Vector Generation (BM25-style term frequencies)
-# ---------------------------------------------------------------------------
-
-# Simple tokenizer for sparse vectors — strip punctuation, lowercase
-_SPARSE_TOKEN_RE = re.compile(r"\b[a-zA-Z]{2,}\b")
-
-
-def _compute_sparse_vector(text: str) -> dict[str, float]:
-    """
-    Compute a sparse term-frequency vector for hybrid search.
-
-    Returns dict of {token_str: tf_weight} which gets converted to
-    Qdrant sparse vector format (indices + values) at upsert time.
-    """
-    tokens = _SPARSE_TOKEN_RE.findall(text.lower())
-    if not tokens:
-        return {}
-
-    counts = Counter(tokens)
-    # Log-normalized TF: 1 + log(count)
-    import math
-    return {
-        token: 1.0 + math.log(count)
-        for token, count in counts.items()
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -70,7 +27,6 @@ class EmbeddingService:
 
     def __init__(self) -> None:
         self._model = None
-        self._tokenizer_vocab: dict[str, int] | None = None
 
     def _load_model(self) -> None:
         """Lazy-load the PubMedBERT sentence-transformer."""
@@ -79,15 +35,9 @@ class EmbeddingService:
         model_name = settings.models.embedding_model
         logger.info("loading_embedding_model", model=model_name)
 
-        self._model = SentenceTransformer(model_name)
-
-        # Build a token-to-index mapping for sparse vectors
-        # Using the model's underlying tokenizer vocabulary
-        try:
-            tokenizer = self._model.tokenizer
-            self._tokenizer_vocab = tokenizer.get_vocab()
-        except Exception:
-            self._tokenizer_vocab = {}
+        device = resolve_device(settings.models.model_device)
+        self._model = SentenceTransformer(model_name, device=device)
+        self._model.max_seq_length = min(self._model.max_seq_length or 512, 512)
 
         logger.info(
             "embedding_model_loaded",
@@ -101,7 +51,6 @@ class EmbeddingService:
             logger.info("unloading_embedding_model")
             del self._model
             self._model = None
-            self._tokenizer_vocab = None
             free_memory()
 
     @property
@@ -146,19 +95,7 @@ class EmbeddingService:
         chunks: list[ChildChunk],
         batch_size: int | None = None,
     ) -> list[dict]:
-        """
-        Embed child chunks and return prepared Qdrant point data.
-
-        Each result dict contains:
-          - chunk_id, content, dense_vector, sparse_vector, metadata
-
-        Args:
-            chunks: List of ChildChunk objects.
-            batch_size: Override batch size.
-
-        Returns:
-            List of dicts ready for Qdrant upsert.
-        """
+        """Embed chunks into rows for upsert_chunks."""
         if not chunks:
             return []
 
@@ -167,25 +104,13 @@ class EmbeddingService:
 
         results = []
         for chunk, dense_vec in zip(chunks, dense_vectors):
-            # Compute sparse vector
-            sparse = _compute_sparse_vector(chunk.content)
-
-            # Convert sparse dict to index/value arrays for Qdrant
-            sparse_indices = []
-            sparse_values = []
-            if self._tokenizer_vocab and sparse:
-                for token, weight in sparse.items():
-                    if token in self._tokenizer_vocab:
-                        sparse_indices.append(self._tokenizer_vocab[token])
-                        sparse_values.append(weight)
-
+            metadata = chunk.metadata.model_dump()
+            metadata["evidence_tier"] = int(chunk.metadata.evidence_tier)
             results.append({
                 "chunk_id": chunk.chunk_id,
                 "content": chunk.content,
                 "dense_vector": dense_vec,
-                "sparse_indices": sparse_indices,
-                "sparse_values": sparse_values,
-                "metadata": chunk.metadata.model_dump(),
+                "metadata": metadata,
             })
 
         logger.info(
@@ -197,66 +122,20 @@ class EmbeddingService:
         return results
 
 
-def upsert_to_qdrant(
-    embedded_chunks: list[dict],
-    batch_size: int = 100,
-) -> int:
-    """
-    Upsert embedded chunks to Qdrant.
+def upsert_chunks(embedded_chunks: list[dict], batch_size: int = 200, store=None) -> int:
+    """Store embedded chunks in pgvector. Returns rows written."""
+    from src.infra.vector_store import get_vector_store
 
-    Args:
-        embedded_chunks: Output from EmbeddingService.embed_chunks().
-        batch_size: Qdrant upsert batch size.
+    store = store or get_vector_store()
+    return store.upsert_chunks(embedded_chunks, batch_size=batch_size)
 
-    Returns:
-        Number of points upserted.
-    """
-    from qdrant_client.http import models as rest
 
-    from src.infra.qdrant_setup import COLLECTION_NAME, get_qdrant_client
+_default_service: Optional[EmbeddingService] = None
 
-    client = get_qdrant_client()
-    total = 0
 
-    for i in range(0, len(embedded_chunks), batch_size):
-        batch = embedded_chunks[i:i + batch_size]
-
-        points = []
-        for item in batch:
-            # Build named vectors
-            vectors = {
-                "dense": item["dense_vector"],
-            }
-
-            # Add sparse vector if available
-            named_sparse = {}
-            if item["sparse_indices"]:
-                named_sparse["sparse"] = rest.SparseVector(
-                    indices=item["sparse_indices"],
-                    values=item["sparse_values"],
-                )
-
-            point = rest.PointStruct(
-                id=item["chunk_id"],
-                vector=vectors,
-                payload={
-                    **item["metadata"],
-                    "content": item["content"],
-                },
-            )
-            # Attach sparse vectors if present
-            if named_sparse:
-                point.vector.update(named_sparse)
-
-            points.append(point)
-
-        client.upsert(
-            collection_name=COLLECTION_NAME,
-            points=points,
-        )
-        total += len(points)
-
-        logger.debug("qdrant_batch_upserted", batch_size=len(points), total=total)
-
-    logger.info("qdrant_upsert_complete", total_points=total)
-    return total
+def get_embedding_service() -> EmbeddingService:
+    """Process-wide embedding service."""
+    global _default_service
+    if _default_service is None:
+        _default_service = EmbeddingService()
+    return _default_service

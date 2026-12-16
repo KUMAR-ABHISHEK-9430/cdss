@@ -77,3 +77,15 @@ def log_memory_usage() -> None:
         )
     except ImportError:
         pass
+
+
+def resolve_device(preference: str = "auto") -> str:
+    """Map "auto" to cuda/cpu; explicit values pass through."""
+    if preference and preference != "auto":
+        return preference
+    try:
+        import torch
+
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except ImportError:
+        return "cpu"

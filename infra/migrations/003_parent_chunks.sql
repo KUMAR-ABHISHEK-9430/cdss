@@ -1,6 +1,6 @@
 -- =============================================================================
 -- Migration 003: Parent Chunk Store (PostgreSQL instead of Redis)
--- Stores parent chunks (1024-2048 tokens) linked to child chunks in Qdrant.
+-- Stores parent chunks (1024-2048 tokens) linked to child chunks (child_chunks table, migration 006).
 -- PostgreSQL handles this instead of Redis since we need persistence and
 -- the access pattern is simple key-value lookup by parent_id.
 -- =============================================================================
@@ -37,5 +37,5 @@ CREATE INDEX IF NOT EXISTS idx_parent_chunks_evidence_tier
 
 COMMENT ON TABLE parent_chunks IS
     'Stores parent chunks (1024-2048 tokens) for the parent-child retrieval strategy. '
-    'Child chunks in Qdrant reference parent_id to fetch broader context for generation. '
+    'Child chunks reference parent_id to fetch broader context for generation. '
     'Using PostgreSQL instead of Redis for persistence and simpler ops.';

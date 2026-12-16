@@ -10,7 +10,7 @@ Strategy:
   - STW data: Section-level chunking for parents, sliding window for children.
 
 Parent chunks are stored in PostgreSQL (parent_chunks table).
-Child chunks are embedded and stored in Qdrant (clinical_chunks collection).
+Child chunks are embedded and stored in PostgreSQL (child_chunks, pgvector).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ MAX_PARENT_TOKENS: int = 1200
 # =============================================================================
 
 # Size of each child chunk in tokens.
-# These get embedded by bge-large-en-v1.5 and stored in Qdrant.
+# These get embedded by PubMedBERT and stored in pgvector.
 CHILD_SIZE: int = 256
 
 # Overlap between consecutive child chunks in tokens.
@@ -81,7 +81,7 @@ Chunking Strategy:
                 chunk_size=CHILD_SIZE,
                 chunk_overlap=CHILD_OVERLAP
             )
-            save_to_qdrant_and_postgres(parent_text=p_text, child_vectors=children)
+            save_to_postgres(parent_text=p_text, child_vectors=children)
 
 Notes:
   - PubMed XML: paragraph-level (header-based) chunking for parent,

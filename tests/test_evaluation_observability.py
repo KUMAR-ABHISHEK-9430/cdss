@@ -119,58 +119,68 @@ def test_paragraph_deduplicator_partitions_chunks():
 # 2. Knowledge Invalidation Tests
 # ===========================================================================
 
-def test_soft_invalidate_document_calls_qdrant_and_db():
-    """Verify soft invalidation sets is_active=false in Qdrant and DB ledger."""
-    mock_qdrant = MagicMock()
+def test_soft_invalidate_document_updates_ledger_and_chunks():
+    """Soft invalidation deactivates the ledger row and every child chunk of the document."""
+    mock_store = MagicMock()
+    mock_store.set_document_active.return_value = 42
     mock_session = MagicMock()
 
     res = soft_invalidate_document(
         document_id="ICMR_STW_TB_2021",
-        qdrant_client=mock_qdrant,
+        store=mock_store,
         db_session=mock_session,
     )
 
-    assert res == 1
+    assert res == 42
     mock_session.execute.assert_called_once()
-    mock_qdrant.set_payload.assert_called_once()
-    call_kwargs = mock_qdrant.set_payload.call_args[1]
-    assert call_kwargs["payload"] == {"is_active": False}
+    mock_store.set_document_active.assert_called_once_with("ICMR_STW_TB_2021", active=False)
 
 
 def test_process_superseded_document_triggers_invalidation():
-    """Verify superseding hook triggers soft invalidation."""
-    mock_qdrant = MagicMock()
+    """Superseding hook soft-invalidates the older document."""
+    mock_store = MagicMock()
     mock_session = MagicMock()
 
     triggered = process_superseded_document(
         new_doc_id="ICMR_STW_TB_2026_V2",
         supersedes_doc_id="ICMR_STW_TB_2021_V1",
-        qdrant_client=mock_qdrant,
+        store=mock_store,
         db_session=mock_session,
     )
 
     assert triggered is True
-    mock_qdrant.set_payload.assert_called_once()
+    mock_store.set_document_active.assert_called_once_with("ICMR_STW_TB_2021_V1", active=False)
+
+
+def test_process_superseded_document_ignores_self_reference():
+    """A document cannot supersede itself."""
+    mock_store = MagicMock()
+    assert process_superseded_document("DOC", "DOC", store=mock_store) is False
+    assert process_superseded_document("DOC", None, store=mock_store) is False
+    mock_store.set_document_active.assert_not_called()
 
 
 def test_hard_prune_expired_documents():
-    """Verify hard pruning deletes expired records from Qdrant and DB."""
-    mock_qdrant = MagicMock()
+    """Hard pruning deletes chunks and parents but keeps the ledger row as a tombstone."""
+    mock_store = MagicMock()
     mock_session = MagicMock()
 
-    # Mock DB query returning one expired document
     mock_res = MagicMock()
     mock_res.fetchall.return_value = [("EXPIRED_DOC_01",)]
     mock_session.execute.return_value = mock_res
 
     pruned = hard_prune_expired_documents(
         retention_days=90,
-        qdrant_client=mock_qdrant,
+        store=mock_store,
         db_session=mock_session,
     )
 
     assert pruned == 1
-    mock_qdrant.delete.assert_called_once()
+    mock_store.delete_document.assert_called_once_with("EXPIRED_DOC_01")
+    executed_sql = " ".join(str(c.args[0]) for c in mock_session.execute.call_args_list)
+    assert "DELETE FROM parent_chunks" in executed_sql
+    assert "DELETE FROM ingestion_ledger" not in executed_sql
+    assert "pruned_at" in executed_sql
 
 
 # ===========================================================================
