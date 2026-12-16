@@ -1,13 +1,15 @@
+"""Download PMC full-text XML for each ICMR STW topic into pubmed/data/pubmed_raw/<Topic>/."""
+
 import os
 import re
 import time
 from pathlib import Path
 from typing import List, Set
-import requests
+import httpx
 from bs4 import BeautifulSoup
 
 # ================= Configuration =================
-OUTPUT_DIR = Path("data/pubmed_raw2")
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "pubmed" / "data" / "pubmed_raw"
 MAX_ARTICLES_PER_TOPIC = 10  #Top evidence articles per condition
 NCBI_API_KEY = os.getenv("NCBI_API_KEY", "")  # Optional: increases limit from 3 to 10 req/s
 
@@ -72,7 +74,7 @@ def scrape_icmr_stw_topics() -> List[str]:
     extracted_topics: Set[str] = set()
 
     try:
-        response = requests.get(ICMR_STW_URL, headers=HEADERS, timeout=20)
+        response = httpx.get(ICMR_STW_URL, headers=HEADERS, timeout=20, follow_redirects=True)
         response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")
 
@@ -130,7 +132,7 @@ def search_pmc_for_topic(topic: str, max_results: int) -> List[str]:
         params["api_key"] = NCBI_API_KEY
 
     try:
-        resp = requests.get(NCBI_ESEARCH_URL, params=params, headers=HEADERS, timeout=30)
+        resp = httpx.get(NCBI_ESEARCH_URL, params=params, headers=HEADERS, timeout=30)
         resp.raise_for_status()
         data = resp.json()
         return data.get("esearchresult", {}).get("idlist", [])
@@ -150,7 +152,7 @@ def download_pmc_xml(pmc_id: str, destination_path: Path) -> bool:
         params["api_key"] = NCBI_API_KEY
 
     try:
-        resp = requests.get(NCBI_EFETCH_URL, params=params, headers=HEADERS, timeout=30)
+        resp = httpx.get(NCBI_EFETCH_URL, params=params, headers=HEADERS, timeout=30)
         resp.raise_for_status()
         
         # Verify valid XML was returned
