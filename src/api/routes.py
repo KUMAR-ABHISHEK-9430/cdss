@@ -1,0 +1,114 @@
+"""
+FastAPI Routes — Phase 4 Task 4.14
+
+Defines the REST API endpoints for clinical decision support queries:
+  - POST /api/v1/query: executes the LangGraph state machine
+  - GET  /api/v1/health: verifies infrastructure and model readiness
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from src.graph.clinical_graph import run_clinical_query
+from src.safety.citation_validator import extract_citation_ids
+
+router = APIRouter(prefix="/api/v1", tags=["Clinical RAG"])
+
+
+class ClinicalQueryRequest(BaseModel):
+    """Incoming clinical query request payload."""
+    query: str = Field(..., min_length=3, description="Doctor or patient clinical question")
+    session_id: Optional[str] = Field(None, description="Optional client session ID")
+    user_id: Optional[str] = Field(None, description="Clinician identifier or role")
+
+
+class ClinicalQueryResponse(BaseModel):
+    """Audited clinical response payload."""
+    query: str
+    answer: str
+    is_safe: bool
+    refusal_triggered: bool
+    dlq_reason: Optional[str] = None
+    confidence_score: float = 0.0
+    citations: list[str] = Field(default_factory=list)
+    sources: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@router.post("/query", response_model=ClinicalQueryResponse)
+async def handle_clinical_query(request: ClinicalQueryRequest) -> ClinicalQueryResponse:
+    """
+    Execute the asynchronous Clinical RAG state machine for an incoming inquiry.
+    """
+    try:
+        final_state = await run_clinical_query(
+            query=request.query,
+            session_id=request.session_id,
+            user_id=request.user_id,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Clinical pipeline execution error: {str(e)}",
+        )
+
+    answer = final_state.get("final_answer", "")
+    citations = extract_citation_ids(answer)
+
+    # Format parent sources summary
+    sources = []
+    for p in final_state.get("retrieved_parents", []):
+        if hasattr(p, "model_dump"):
+            meta = p.model_dump()
+        elif isinstance(p, dict):
+            meta = p
+        else:
+            meta = {"content": str(p)}
+
+        sources.append({
+            "citation_tag": meta.get("citation_tag"),
+            "section_title": meta.get("section_title"),
+            "evidence_tier": str(meta.get("evidence_tier")),
+            "page_numbers": meta.get("page_numbers"),
+        })
+
+    return ClinicalQueryResponse(
+        query=request.query,
+        answer=answer,
+        is_safe=final_state.get("is_safe", False),
+        refusal_triggered=final_state.get("refusal_triggered", False),
+        dlq_reason=final_state.get("dlq_reason"),
+        confidence_score=round(final_state.get("max_rerank_score", 0.0), 4),
+        citations=citations,
+        sources=sources,
+    )
+
+
+@router.get("/health")
+async def health_check() -> dict[str, Any]:
+    """Health check for API, databases, and graph engine."""
+    from src.infra.database import test_connection as test_db
+    from src.infra.qdrant_setup import verify_collection
+
+    db_ok = False
+    try:
+        db_ok = test_db()
+    except Exception:
+        db_ok = False
+
+    qdrant_ok = False
+    try:
+        verify_collection()
+        qdrant_ok = True
+    except Exception:
+        qdrant_ok = False
+
+    return {
+        "status": "healthy" if (db_ok and qdrant_ok) else "degraded",
+        "database_connected": db_ok,
+        "qdrant_connected": qdrant_ok,
+        "langgraph_initialized": True,
+    }

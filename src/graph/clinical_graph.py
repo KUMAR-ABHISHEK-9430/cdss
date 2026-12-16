@@ -1,0 +1,182 @@
+"""
+Clinical LangGraph State Machine — Phase 4 Task 4.12 / 4.14
+
+Assembles the asynchronous StateGraph connecting:
+  Input Guardrail -> Retrieval -> Generation -> Hallucination Audit -> [Output | DLQ | Reject]
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional
+
+import structlog
+from langgraph.graph import END, StateGraph
+
+from src.graph.nodes.dlq_node import dlq_node
+from src.graph.nodes.generation_node import generation_node
+from src.graph.nodes.hallucination_audit import hallucination_audit_node
+from src.graph.nodes.input_guardrail import input_guardrail_node
+from src.graph.nodes.reject_node import reject_node
+from src.graph.nodes.retrieval_node import retrieval_node
+from src.graph.state import ClinicalGraphState
+from src.llm.client import ClinicalLLMClient
+from src.models.retrieval import RetrievalResult
+
+logger = structlog.get_logger(__name__)
+
+
+def route_after_input(state: ClinicalGraphState) -> str:
+    """Route after input guardrail: proceed to retrieval if safe, else reject."""
+    if state.get("is_safe", False):
+        return "retrieval"
+    return "reject"
+
+
+def route_after_retrieval(state: ClinicalGraphState) -> str:
+    """Route after retrieval: proceed to generation if confidence cutoff met, else DLQ."""
+    if state.get("meets_confidence_threshold", False) and not state.get("refusal_triggered", False):
+        return "generation"
+    return "dlq"
+
+
+def route_after_audit(state: ClinicalGraphState) -> str:
+    """Route after hallucination audit: finish if passed, else route to DLQ."""
+    if state.get("audit_passed", False):
+        return END
+    return "dlq"
+
+
+def build_clinical_graph(
+    llm_client: Optional[ClinicalLLMClient] = None,
+    retrieval_override: Optional[RetrievalResult] = None,
+    mock_nli_score: Optional[float] = None,
+) -> Any:
+    """
+    Build and compile the clinical decision support StateGraph.
+
+    Args:
+        llm_client: Optional custom LLM client.
+        retrieval_override: Optional fixed retrieval result for testing.
+        mock_nli_score: Optional forced NLI score for testing.
+
+    Returns:
+        Compiled LangGraph Pregel application.
+    """
+    workflow = StateGraph(ClinicalGraphState)
+
+    # 1. Add Nodes (wrapping nodes to allow parameter injection when needed)
+    workflow.add_node("input_guardrail", input_guardrail_node)
+
+    async def _retrieval_step(state: ClinicalGraphState):
+        return await retrieval_node(state, retrieval_override=retrieval_override)
+
+    workflow.add_node("retrieval", _retrieval_step)
+
+    async def _generation_step(state: ClinicalGraphState):
+        return await generation_node(state, llm_client=llm_client)
+
+    workflow.add_node("generation", _generation_step)
+
+    async def _audit_step(state: ClinicalGraphState):
+        return await hallucination_audit_node(state, mock_nli_score=mock_nli_score)
+
+    workflow.add_node("hallucination_audit", _audit_step)
+    workflow.add_node("reject", reject_node)
+    workflow.add_node("dlq", dlq_node)
+
+    # 2. Add Edges & Conditional Branching
+    workflow.set_entry_point("input_guardrail")
+
+    workflow.add_conditional_edges(
+        "input_guardrail",
+        route_after_input,
+        {
+            "retrieval": "retrieval",
+            "reject": "reject",
+        },
+    )
+
+    workflow.add_conditional_edges(
+        "retrieval",
+        route_after_retrieval,
+        {
+            "generation": "generation",
+            "dlq": "dlq",
+        },
+    )
+
+    workflow.add_edge("generation", "hallucination_audit")
+
+    workflow.add_conditional_edges(
+        "hallucination_audit",
+        route_after_audit,
+        {
+            END: END,
+            "dlq": "dlq",
+        },
+    )
+
+    workflow.add_edge("reject", END)
+    workflow.add_edge("dlq", END)
+
+    app = workflow.compile()
+    logger.info("clinical_graph_compiled")
+    return app
+
+
+# Singleton compiled graph instance
+_compiled_clinical_graph = None
+
+
+def get_clinical_graph() -> Any:
+    """Get or compile the global clinical StateGraph."""
+    global _compiled_clinical_graph
+    if _compiled_clinical_graph is None:
+        _compiled_clinical_graph = build_clinical_graph()
+    return _compiled_clinical_graph
+
+
+async def run_clinical_query(
+    query: str,
+    session_id: Optional[str] = None,
+    user_id: Optional[str] = None,
+    graph: Optional[Any] = None,
+) -> ClinicalGraphState:
+    """
+    Main asynchronous execution entry point for clinical query answering.
+
+    Args:
+        query: User clinical query.
+        session_id: Optional session identifier.
+        user_id: Optional clinician identifier.
+        graph: Optional compiled LangGraph instance.
+
+    Returns:
+        Final ClinicalGraphState dictionary.
+    """
+    app = graph or get_clinical_graph()
+
+    initial_state: ClinicalGraphState = {
+        "query_raw": query,
+        "query_sanitized": "",
+        "session_id": session_id,
+        "user_id": user_id,
+        "entities": [],
+        "retrieved_parents": [],
+        "top_children": [],
+        "max_rerank_score": 0.0,
+        "meets_confidence_threshold": False,
+        "generated_answer": "",
+        "final_answer": "",
+        "grounding_score": 0.0,
+        "numeric_verified": False,
+        "citation_verified": False,
+        "audit_passed": False,
+        "is_safe": False,
+        "refusal_triggered": False,
+        "dlq_reason": None,
+        "audit_details": {},
+    }
+
+    final_state = await app.ainvoke(initial_state)
+    return final_state
