@@ -55,6 +55,8 @@ logs/
 pubmed/data/
 stw_data/
 data/raw/
+data/backups/
+*.dump
 
 # Local planning / design notes (not versioned)
 implementation_plan.md

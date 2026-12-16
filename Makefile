@@ -1,4 +1,4 @@
-.PHONY: help install install-dev infra-up infra-down bootstrap ingest models api test lint format clean
+.PHONY: help install install-dev infra-up infra-down bootstrap ingest backup restore models api test lint format clean
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -20,6 +20,12 @@ bootstrap: ## Apply migrations and load the KG seed
 
 ingest: ## Ingest STW + PubMed corpora
 	uv run python scripts/run_ingestion.py --source all
+
+backup: ## Dump the database to data/backups/cdss_db.dump
+	uv run python scripts/db_backup.py backup
+
+restore: ## Restore the database from data/backups/cdss_db.dump
+	uv run python scripts/db_backup.py restore
 
 models: ## Pre-download all models
 	uv run python scripts/download_models.py

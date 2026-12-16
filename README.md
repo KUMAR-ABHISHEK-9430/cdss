@@ -39,11 +39,19 @@ Raw corpora are not versioned:
 - `stw_data/*.json` — OCR'd ICMR STW volumes (one file per volume)
 - `pubmed/data/pubmed_raw/<Condition>/PMC*.xml` — fetch with `scripts/fetch_pubmed.py`
 
+## Backup and restore
+
+```bash
+make backup    # pg_dump -> data/backups/cdss_db.dump (~30 MB, git-ignored)
+make restore   # pg_restore from the same file (no re-ingestion needed)
+```
+
 ## Notebook
 
 `notebooks/cdss_molab.py` is a marimo notebook that runs the whole pipeline on a
-GPU sandbox (e.g. molab): installs PostgreSQL + pgvector, ingests, answers
-questions and runs the benchmark.
+GPU sandbox (e.g. molab): installs PostgreSQL + pgvector, ingests (or restores
+`data/cdss_db.dump` uploaded through the file browser), answers questions and
+runs the benchmark.
 
 ## Benchmark
 
