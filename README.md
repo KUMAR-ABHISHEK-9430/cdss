@@ -13,7 +13,7 @@ query → input guardrail (scope, jailbreak, PHI) → hybrid retrieval → groun
 |-------------|--------|
 | Storage     | PostgreSQL + pgvector (vectors, full-text, parents, ledger, DLQ, KG) |
 | Embeddings  | `NeuML/pubmedbert-base-embeddings` (768-dim) |
-| Retrieval   | pgvector HNSW + `ts_rank_cd` full-text → RRF → `BAAI/bge-reranker-large` |
+| Retrieval   | pgvector HNSW + `ts_rank_cd` full-text → RRF → `BAAI/bge-reranker-v2-m3` |
 | Generation  | `Qwen/Qwen2.5-7B-Instruct` (Hugging Face, in-process) |
 | Audit       | verbatim dose check, citation check, `cross-encoder/nli-deberta-v3-large` |
 | Orchestration | LangGraph, FastAPI |

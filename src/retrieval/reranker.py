@@ -2,7 +2,7 @@
 Cross-Encoder Reranker — Phase 3 Task 3.5
 
 Jointly encodes query-passage pairs using a cross-encoder model
-(BAAI/bge-reranker-large or configurable) to compute deep attention-based
+(BAAI/bge-reranker-v2-m3 by default) to compute deep attention-based
 relevance scores.
 
 Memory Strategy:

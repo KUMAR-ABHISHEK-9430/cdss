@@ -13,7 +13,7 @@ def _():
         # CDSS — Clinical RAG for Indian healthcare
 
         Runs the whole pipeline on this machine: **PostgreSQL + pgvector** → **PubMedBERT** embeddings →
-        hybrid search + **bge-reranker** → **Qwen2.5-7B-Instruct** grounded answers →
+        hybrid search + **bge-reranker-v2-m3** → **Qwen2.5-7B-Instruct** grounded answers →
         audit (dosage · citation · NLI) → answer or DLQ refusal.
         """
     )

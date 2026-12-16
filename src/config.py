@@ -81,7 +81,7 @@ class ModelSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file=_ENV_FILE, extra="ignore")
 
     embedding_model: str = "NeuML/pubmedbert-base-embeddings"
-    reranker_model: str = "BAAI/bge-reranker-large"
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"
     nli_model: str = "cross-encoder/nli-deberta-v3-large"
     model_device: str = "auto"
 
