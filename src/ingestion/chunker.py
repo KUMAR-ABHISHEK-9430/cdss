@@ -311,6 +311,20 @@ def chunk_pubmed(
 # STW Chunking Strategy (Page-based — one page = one chunk)
 # ---------------------------------------------------------------------------
 
+STW_MAX_CHILD_WORDS = 300
+
+
+def stw_context_header(topic: str | None, diseases: list[str]) -> str:
+    """Topic header prepended to STW chunks."""
+    parts = []
+    if topic:
+        parts.append(f"ICMR STW: {topic}")
+    extra = [d for d in diseases if not topic or d.lower() not in topic.lower()]
+    if extra:
+        parts.append("Conditions: " + ", ".join(extra[:6]))
+    return " | ".join(parts)
+
+
 def chunk_stw(
     doc: ProcessedDocument,
     document_id: str,
@@ -339,10 +353,31 @@ def chunk_stw(
         # Fallback: use full text as single chunk
         pages = [PageContent(page_number=1, text=doc.full_text)]
 
+    skipped_front_matter = 0
+    current_topic: str | None = None
+    current_diseases: list[str] = []
+
     for page in pages:
         page_text = page.text.strip()
         if not page_text:
             continue
+        if page.is_front_matter:
+            skipped_front_matter += 1
+            continue
+
+        # Continuation pages inherit the previous topic
+        if page.title:
+            current_topic = page.title
+            current_diseases = list(page.diseases)
+        elif page.diseases:
+            current_diseases = list(page.diseases)
+        topic = page.title or current_topic
+        diseases = page.diseases or current_diseases
+        page_disease = "; ".join(diseases) if diseases else disease
+
+        section_title = f"{topic} (p. {page.page_number})" if topic else f"Page {page.page_number}"
+        header = stw_context_header(topic, diseases)
+        parent_text = f"{header}\n\n{page_text}" if header else page_text
 
         parent_id = _generate_parent_id(document_id, parent_idx)
         tokens = _count_tokens(page_text)
@@ -351,65 +386,47 @@ def chunk_stw(
             parent_id=parent_id,
             document_id=document_id,
             chunk_index=parent_idx,
-            content=page_text,
-            token_count=tokens,
+            content=parent_text,
+            token_count=_count_tokens(parent_text),
             page_numbers=[page.page_number],
-            section_title=f"Page {page.page_number}",
+            section_title=section_title,
             evidence_tier=evidence_tier,
+            metadata={"topic": topic, "diseases": diseases},
         )
         parent_chunks.append(parent)
 
-        # A child chunk must not exceed 512 tokens (PubMedBERT / embedding model limit)
-        if tokens <= 512:
-            # Page fits in a single child chunk: parent == child
+        if tokens <= STW_MAX_CHILD_WORDS:
+            child_texts = [page_text]
+            overlap = 0
+        else:
+            child_texts = _sliding_window_split(page_text, CHILD_SIZE, CHILD_OVERLAP)
+            overlap = CHILD_OVERLAP
+
+        for child_text in child_texts:
+            content = f"{header}\n{child_text}" if header else child_text
+            n_tokens = _count_tokens(content)
             child = ChildChunk(
                 chunk_id=_generate_chunk_id(document_id, child_idx),
                 parent_id=parent_id,
                 document_id=document_id,
-                content=page_text,
-                token_count=tokens,
+                content=content,
+                token_count=min(n_tokens, 512),
                 chunk_index=child_idx,
-                overlap_tokens=0,
+                overlap_tokens=overlap,
                 metadata=ChunkMetadata(
                     document_id=document_id,
                     parent_id=parent_id,
                     chunk_index=child_idx,
                     evidence_tier=evidence_tier,
                     source_type=source_type,
-                    section=f"Page {page.page_number}",
-                    disease=disease,
+                    section=section_title,
+                    disease=page_disease,
                     page_number=page.page_number,
-                    token_count=tokens,
+                    token_count=min(n_tokens, 512),
                 ),
             )
             child_chunks.append(child)
             child_idx += 1
-        else:
-            # Long page: sliding window split
-            child_texts = _sliding_window_split(page_text, CHILD_SIZE, CHILD_OVERLAP)
-            for child_text in child_texts:
-                child = ChildChunk(
-                    chunk_id=_generate_chunk_id(document_id, child_idx),
-                    parent_id=parent_id,
-                    document_id=document_id,
-                    content=child_text,
-                    token_count=_count_tokens(child_text),
-                    chunk_index=child_idx,
-                    overlap_tokens=CHILD_OVERLAP,
-                    metadata=ChunkMetadata(
-                        document_id=document_id,
-                        parent_id=parent_id,
-                        chunk_index=child_idx,
-                        evidence_tier=evidence_tier,
-                        source_type=source_type,
-                        section=f"Page {page.page_number}",
-                        disease=disease,
-                        page_number=page.page_number,
-                        token_count=_count_tokens(child_text),
-                    ),
-                )
-                child_chunks.append(child)
-                child_idx += 1
 
         parent_idx += 1
 
@@ -417,6 +434,7 @@ def chunk_stw(
         "stw_chunked",
         document_id=document_id,
         pages=len(pages),
+        skipped_front_matter=skipped_front_matter,
         parent_chunks=len(parent_chunks),
         child_chunks=len(child_chunks),
     )

@@ -166,6 +166,11 @@ def register_in_ledger(
                     :total_chunks, :total_pages, CAST(:metadata AS jsonb)
                 )
                 ON CONFLICT (document_id) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    publication_date = EXCLUDED.publication_date,
+                    source_filename = EXCLUDED.source_filename,
+                    source_url = EXCLUDED.source_url,
+                    total_pages = EXCLUDED.total_pages,
                     sha256_hash = EXCLUDED.sha256_hash,
                     hmac_signature = EXCLUDED.hmac_signature,
                     total_chunks = EXCLUDED.total_chunks,

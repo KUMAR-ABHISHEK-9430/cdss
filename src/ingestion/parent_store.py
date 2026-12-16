@@ -15,6 +15,7 @@ Uses PostgreSQL instead of Redis because:
 
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 import structlog
@@ -58,7 +59,8 @@ def store_parent_chunks(chunks: list[ParentChunk]) -> int:
                         content = EXCLUDED.content,
                         token_count = EXCLUDED.token_count,
                         page_numbers = EXCLUDED.page_numbers,
-                        section_title = EXCLUDED.section_title
+                        section_title = EXCLUDED.section_title,
+                        metadata = EXCLUDED.metadata
                 """),
                 {
                     "parent_id": chunk.parent_id,
@@ -69,7 +71,7 @@ def store_parent_chunks(chunks: list[ParentChunk]) -> int:
                     "page_numbers": chunk.page_numbers,
                     "section_title": chunk.section_title,
                     "evidence_tier": chunk.evidence_tier.value,
-                    "metadata": "{}",
+                    "metadata": json.dumps(chunk.metadata or {}, default=str),
                 },
             )
 

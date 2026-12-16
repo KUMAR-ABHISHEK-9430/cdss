@@ -15,6 +15,7 @@ Memory Strategy:
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -45,6 +46,9 @@ class PageContent:
     page_number: int
     text: str
     tables: list[TableData] = field(default_factory=list)
+    title: str | None = None
+    diseases: list[str] = field(default_factory=list)
+    is_front_matter: bool = False
 
 
 @dataclass
@@ -243,6 +247,15 @@ def convert_pubmed_xml(xml_path: str | Path) -> ProcessedDocument:
     title_tag = soup.find("article-title")
     title = title_tag.get_text(strip=True) if title_tag else "Untitled"
 
+    pub_year = None
+    for pub_date in soup.find_all("pub-date"):
+        year_tag = pub_date.find("year")
+        if year_tag and year_tag.get_text(strip=True).isdigit():
+            pub_year = int(year_tag.get_text(strip=True))
+            break
+    journal_tag = soup.find("journal-title")
+    journal = journal_tag.get_text(strip=True) if journal_tag else None
+
     abstract_tag = soup.find("abstract")
     abstract = abstract_tag.get_text(separator="\n", strip=True) if abstract_tag else ""
 
@@ -298,8 +311,43 @@ def convert_pubmed_xml(xml_path: str | Path) -> ProcessedDocument:
         tables=tables,
         total_pages=1,
         format_type="xml",
-        metadata={"title": title, "abstract": abstract[:200] if abstract else ""},
+        metadata={
+            "title": title,
+            "abstract": abstract[:200] if abstract else "",
+            "publication_year": pub_year,
+            "journal": journal,
+        },
     )
+
+
+_FRONT_MATTER_MARKERS = (
+    "cover", "copyright", "citation", "disclaimer", "foreword", "preface", "contents",
+    "acknowledg", "message", "abbreviation", "contributors", "editor",
+)
+_STW_TITLE_PREFIX_RE = re.compile(
+    r"^\s*standard\s+treatment\s+workflow\s*(\(stw\))?\s*(for\s+(the\s+)?management\s+of\s+)?",
+    re.IGNORECASE,
+)
+
+
+_ICD_CODE_RE = re.compile(r"\s*\bICD[\s-]*(10)?[\s-]*[A-Z]\d{2}(\.\d+)?\b", re.IGNORECASE)
+
+
+def is_front_matter_page(meta: dict) -> bool:
+    """True for cover, foreword, contents and similar pages."""
+    label = " ".join(str(meta.get(k) or "") for k in ("section", "document_type")).lower()
+    return any(marker in label for marker in _FRONT_MATTER_MARKERS)
+
+
+def clean_stw_page_title(title: str | None) -> str | None:
+    """Strip the STW prefix and ICD code from a page title."""
+    if not title or not title.strip():
+        return None
+    cleaned = _STW_TITLE_PREFIX_RE.sub("", title)
+    cleaned = _ICD_CODE_RE.sub("", cleaned).strip(" -:,")
+    if cleaned.isupper():
+        cleaned = cleaned.title()
+    return cleaned or title.strip()
 
 
 def convert_stw_json(json_path: str | Path) -> ProcessedDocument:
@@ -330,6 +378,8 @@ def convert_stw_json(json_path: str | Path) -> ProcessedDocument:
     doc_title = "Standard Treatment Workflows of India"
     doc_disease: list[str] = []
     doc_org: list[str] = []
+    first_meta = data[0].get("metadata", {}) if data else {}
+    first_source = data[0].get("source", {}) if data else {}
 
     for idx, page_item in enumerate(data):
         page_no = page_item.get("page_number", idx + 1)
@@ -370,6 +420,9 @@ def convert_stw_json(json_path: str | Path) -> ProcessedDocument:
                 page_number=page_no,
                 text=page_text,
                 tables=page_tables,
+                title=clean_stw_page_title(meta.get("title")),
+                diseases=[d for d in (meta.get("disease") or []) if isinstance(d, str) and d.strip()],
+                is_front_matter=is_front_matter_page(meta),
             )
         )
 
@@ -396,6 +449,10 @@ def convert_stw_json(json_path: str | Path) -> ProcessedDocument:
             "disease": doc_disease,
             "organization": doc_org,
             "total_pages": len(pages),
+            "version": first_meta.get("version"),
+            "publication_date": first_meta.get("publication_date"),
+            "source_filename": first_source.get("filename"),
+            "source_url": first_source.get("source_url"),
         },
     )
 

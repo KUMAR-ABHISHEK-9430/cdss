@@ -10,9 +10,7 @@ End-to-end document ingestion with sequential model loading:
   Stage 5: EMBED    — Load PubMedBERT → encode chunks → UNLOAD PubMedBERT
   Stage 6: PERSIST  — Store parents, then upsert embedded children (pgvector)
 
-With sequential loading enabled, peak RAM never holds Docling AND PubMedBERT
-simultaneously. On GPU machines set INGESTION_SEQUENTIAL_MODEL_LOADING=false
-to keep the embedder warm across documents.
+With sequential loading, models are unloaded between stages.
 """
 
 from __future__ import annotations
@@ -30,7 +28,6 @@ from src.models.ingestion import ChildChunk, EvidenceTier, ParentChunk
 
 logger = structlog.get_logger(__name__)
 
-# Public, peer-reviewed or statutory sources: scrub structured identifiers only
 PUBLISHED_SOURCE_TYPES = {"stw", "pubmed", "nlem", "cdsco", "who"}
 
 
@@ -50,10 +47,10 @@ class IngestionRequest:
     version: float = 1.0
     supersedes_doc_id: str | None = None
     skip_phi_scrub: bool = False
-    # PHI entity profile; None = "published" for public sources, "clinical_note" otherwise
     phi_profile: str | None = None
     skip_embedding: bool = False
-    dry_run: bool = False  # parse, scrub and chunk only; no database writes
+    dry_run: bool = False
+    use_document_metadata: bool = False
 
 
 @dataclass
@@ -125,6 +122,14 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
 
         full_text = processed_doc.full_text
 
+        if request.use_document_metadata:
+            doc_meta = processed_doc.metadata or {}
+            if doc_meta.get("title") and doc_meta["title"] != "Untitled":
+                request.title = str(doc_meta["title"])[:1000]
+            year = doc_meta.get("publication_year")
+            if isinstance(year, int) and 1900 < year <= date.today().year + 1:
+                request.publication_date = date(year, 1, 1)
+
         # ===============================================================
         # Stage 2: SCRUB — Remove PHI
         # ===============================================================
@@ -133,14 +138,19 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
             logger.info("stage_2_phi_scrub", document_id=request.document_id)
 
             from src.safety.phi_scrubber import (
+                get_phi_scrubber,
                 initialize_indian_clinical_anonymizer,
                 scrub_phi_safely,
             )
 
+            sequential = settings.ingestion.sequential_model_loading
+
             profile = request.phi_profile or (
                 "published" if request.source_type in PUBLISHED_SOURCE_TYPES else "clinical_note"
             )
-            analyzer, anonymizer = initialize_indian_clinical_anonymizer()
+            analyzer, anonymizer = (
+                initialize_indian_clinical_anonymizer() if sequential else get_phi_scrubber()
+            )
             try:
                 if len(processed_doc.pages) > 1:
                     all_detections = []
@@ -169,11 +179,12 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
                         count=len(phi_detections),
                     )
             finally:
-                # UNLOAD Presidio / spaCy to free RAM before embedding
-                del analyzer
-                del anonymizer
-                free_memory()
-                logger.info("stage_2_models_unloaded")
+                if sequential:
+                    # UNLOAD Presidio / spaCy to free RAM before embedding
+                    del analyzer
+                    del anonymizer
+                    free_memory()
+                    logger.info("stage_2_models_unloaded")
 
         # ===============================================================
         # Stage 3: SIGN — Cryptographic signing & ledger registration
@@ -214,10 +225,15 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
         )
 
         # ===============================================================
-        # Stage 5 + 6: PERSIST parents, EMBED children, PERSIST children
-        # Parents go first: child_chunks.parent_id is a foreign key.
+        # Stage 5 + 6: store parents (FK target), embed and store children
         # ===============================================================
         from src.ingestion.parent_store import store_parent_chunks
+
+        for parent in parent_chunks:
+            parent.metadata.setdefault("source_filename", file_path.name)
+            parent.metadata.setdefault("document_title", request.title)
+            if request.source_url:
+                parent.metadata.setdefault("source_url", request.source_url)
 
         if not request.dry_run:
             store_parent_chunks(parent_chunks)
@@ -242,7 +258,7 @@ def ingest_document(request: IngestionRequest) -> IngestionResult:
                     embedding_service.unload()
                     logger.info("stage_5_models_unloaded")
 
-        # Update ledger with chunk count and retire any superseded version
+        # Update chunk count and retire any superseded version
         if not request.dry_run:
             _update_chunk_count(request.document_id, len(child_chunks))
             if request.supersedes_doc_id:

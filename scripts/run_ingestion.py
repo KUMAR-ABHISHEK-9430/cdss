@@ -44,67 +44,10 @@ import structlog
 from src.config import settings
 from src.ingestion.memory_utils import free_memory, log_memory_usage
 from src.ingestion.pipeline import IngestionRequest, IngestionResult, ingest_document
+from src.ingestion.sources import find_pubmed_requests, find_stw_requests
 from src.models.ingestion import EvidenceTier
 
 logger = structlog.get_logger(__name__)
-
-
-def find_stw_files(stw_dir: Path, limit: int | None = None) -> list[IngestionRequest]:
-    """Discover STW JSON files in the stw_data directory."""
-    requests = []
-    json_files = sorted(stw_dir.glob("*.json"))
-
-    for f in json_files:
-        doc_id = f"stw_{f.stem}"
-        req = IngestionRequest(
-            file_path=str(f),
-            document_id=doc_id,
-            title=f"ICMR Standard Treatment Workflow ({f.stem})",
-            publisher="Indian Council of Medical Research (ICMR) / DHR",
-            publication_date=date(2019, 1, 1),
-            evidence_tier=EvidenceTier.TIER_1_STATUTORY,
-            source_type="stw",
-            jurisdiction="IN",
-            version=1.0,
-        )
-        requests.append(req)
-        if limit and len(requests) >= limit:
-            break
-
-    return requests
-
-
-def find_pubmed_files(pubmed_dir: Path, limit: int | None = None) -> list[IngestionRequest]:
-    """Discover PubMed XML files in pubmed/data/pubmed_raw/<disease> subdirectories."""
-    requests = []
-    raw_dir = pubmed_dir / "pubmed_raw"
-    if not raw_dir.exists():
-        raw_dir = pubmed_dir
-
-    xml_files = sorted(raw_dir.glob("*/*.xml"))
-
-    for f in xml_files:
-        # Extract disease name from parent directory name
-        disease_name = f.parent.name.replace("_", " ")
-        doc_id = f"pmc_{f.stem.lower()}"
-
-        req = IngestionRequest(
-            file_path=str(f),
-            document_id=doc_id,
-            title=f"PubMed Article {f.stem} ({disease_name})",
-            publisher="National Library of Medicine (PMC)",
-            publication_date=date(2023, 1, 1),
-            evidence_tier=EvidenceTier.TIER_3_RCT,
-            source_type="pubmed",
-            disease=disease_name,
-            jurisdiction="INTL",
-            version=1.0,
-        )
-        requests.append(req)
-        if limit and len(requests) >= limit:
-            break
-
-    return requests
 
 
 def run_ingestion(
@@ -145,14 +88,14 @@ def run_ingestion(
         if source in ("stw", "all"):
             stw_dir = settings.stw_data_dir
             if stw_dir.exists():
-                requests.extend(find_stw_files(stw_dir, limit=limit))
+                requests.extend(find_stw_requests(stw_dir, limit=limit))
 
         if source in ("pubmed", "all"):
             pubmed_dir = settings.pubmed_data_dir
             remaining_limit = (limit - len(requests)) if limit else None
             if remaining_limit is None or remaining_limit > 0:
                 if pubmed_dir.exists():
-                    requests.extend(find_pubmed_files(pubmed_dir, limit=remaining_limit))
+                    requests.extend(find_pubmed_requests(pubmed_dir, limit=remaining_limit))
 
     if not requests:
         print(f"No documents found to ingest for source={source}.")
