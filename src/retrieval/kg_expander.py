@@ -43,7 +43,7 @@ def _extract_candidate_terms(text_str: str) -> list[str]:
 
     # 1-grams (filtered)
     for w in words:
-        if w not in _STOPWORDS and len(w) >= 3:
+        if w not in _STOPWORDS and len(w) >= 2:
             candidates.append(w)
 
     # 2-grams
@@ -90,19 +90,20 @@ def expand_query(
     def _query_kg(session) -> None:
         for term in candidates:
             # 1. Lookup in drug_registry (generic name or brand names array)
+            # Exact generic/brand match; prefix match only for long single words
             drug_rows = session.execute(
                 text("""
                     SELECT id, generic_name, brand_names, molecule, therapeutic_class
                     FROM drug_registry
-                    WHERE generic_name ILIKE :term_exact
-                       OR :term = ANY(brand_names)
-                       OR generic_name ILIKE :term_like
+                    WHERE lower(generic_name) = :term
+                       OR EXISTS (SELECT 1 FROM unnest(brand_names) b WHERE lower(b) = :term)
+                       OR (:allow_prefix AND lower(generic_name) LIKE :term_prefix)
                     LIMIT 3
                 """),
                 {
-                    "term_exact": term,
                     "term": term,
-                    "term_like": f"%{term}%",
+                    "allow_prefix": " " not in term and len(term) >= 6,
+                    "term_prefix": f"{term}%",
                 },
             ).mappings().fetchall()
 
@@ -137,20 +138,16 @@ def expand_query(
                         seen_synonyms.add(b.lower())
 
             # 2. Lookup in conditions (name or synonyms array)
+            # Exact name/synonym match (substring matching added noise)
             cond_rows = session.execute(
                 text("""
                     SELECT id, name, synonyms, icd10_code
                     FROM conditions
-                    WHERE name ILIKE :term_exact
-                       OR :term = ANY(synonyms)
-                       OR name ILIKE :term_like
+                    WHERE lower(name) = :term
+                       OR EXISTS (SELECT 1 FROM unnest(synonyms) s WHERE lower(s) = :term)
                     LIMIT 3
                 """),
-                {
-                    "term_exact": term,
-                    "term": term,
-                    "term_like": f"%{term}%",
-                },
+                {"term": term},
             ).mappings().fetchall()
 
             for c in cond_rows:

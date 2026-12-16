@@ -1,16 +1,19 @@
 """
-Tests for corpus discovery (STW volumes, PubMed articles) and STW page-aware
-chunking.
+Tests for corpus discovery (STW volumes, PubMed articles), STW page-aware
+chunking and the knowledge-graph seed.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import MagicMock
+
 import pytest
 
 from src.ingestion.chunker import chunk_stw, stw_context_header
 from src.ingestion.document_converter import PageContent, ProcessedDocument, convert_stw_json
+from src.ingestion.kg_loader import load_kg_seed, read_seed
 from src.ingestion.sources import find_pubmed_requests, find_stw_requests
 from src.models.ingestion import EvidenceTier
 
@@ -97,3 +100,30 @@ def test_stw_context_header_avoids_repeating_topic():
     assert stw_context_header("Dengue", ["Dengue", "Dengue shock syndrome"]) == \
         "ICMR STW: Dengue | Conditions: Dengue shock syndrome"
     assert stw_context_header(None, []) == ""
+
+
+def test_kg_seed_is_valid_and_has_no_dosing_claims():
+    seed = read_seed()
+    assert seed["drugs"] and seed["conditions"]
+    for drug in seed["drugs"]:
+        assert set(drug) <= {"generic_name", "brand_names", "atc_code", "therapeutic_class", "is_essential", "molecule"}
+    brands = [b.lower() for d in seed["drugs"] for b in d["brand_names"]]
+    assert "dolo" in brands and "glycomet" in brands
+
+
+def test_kg_seed_rejects_duplicate_generics(tmp_path: Path):
+    bad = {"version": "x", "conditions": [], "drugs": [{"generic_name": "A"}, {"generic_name": "a"}]}
+    path = tmp_path / "seed.json"
+    path.write_text(json.dumps(bad))
+    with pytest.raises(ValueError):
+        read_seed(path)
+
+
+def test_load_kg_seed_replaces_seed_rows_and_upserts_conditions():
+    session = MagicMock()
+    counts = load_kg_seed(db_session=session)
+    seed = read_seed()
+    assert counts == {"drug_registry": len(seed["drugs"]), "conditions": len(seed["conditions"])}
+    statements = [str(c.args[0]) for c in session.execute.call_args_list]
+    assert "DELETE FROM drug_registry WHERE source_document" in statements[0]
+    assert sum("ON CONFLICT (name)" in s for s in statements) == len(seed["conditions"])
