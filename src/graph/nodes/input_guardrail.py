@@ -41,7 +41,26 @@ _CLINICAL_KEYWORDS = {
     "icu", "emergency", "regimen", "icmr", "cdsco", "nlem", "who", "paracetamol",
     "metformin", "amlodipine", "azithromycin", "amoxicillin", "dolo", "crocin",
     "blood", "pressure", "glucose", "insulin", "ecg", "x-ray", "creatinine",
+    "manage", "managed", "management", "first-line", "second-line", "regimen", "antivenom",
+    "referral", "refer", "investigation", "investigations", "screening", "prophylaxis",
+    "vaccine", "vaccination", "surgery", "surgical", "prognosis", "complication", "complications",
+    "monitoring", "indication", "indications", "doses", "medication", "medications", "drugs",
+    "child", "children", "infant", "neonate", "neonatal", "elderly", "pregnant", "maternal",
+    "opd", "ipd", "hospital", "admission", "triage", "shock", "bleeding", "pain", "rash",
+    "snake", "bite", "envenomation", "stroke", "asthma", "copd", "pneumonia", "tb", "hiv",
+    "kawasaki", "rheumatic", "kidney", "ckd", "uti", "urinary", "anemia", "anaemia",
+    "sickle", "thalassemia", "heart", "failure", "angina", "infarction", "stemi", "nstemi",
+    "fibrillation", "arrhythmia", "aortic", "dissection", "seizure", "epilepsy", "headache",
+    "jaundice", "cirrhosis", "gallstone", "cholecystitis", "skin", "acne", "eczema",
+    "psoriasis", "scabies", "burns", "trauma", "fracture", "poisoning", "typhus", "leptospirosis",
+    "encephalitis", "meningitis", "chikungunya", "cholera", "diarrhoea", "diarrhea", "vomiting",
 }
+
+# Medical suffixes and common drug stems
+_CLINICAL_SUFFIX_RE = re.compile(
+    r"[a-z]{3,}(itis|emia|aemia|osis|pathy|algia|ectomy|otomy|plasty|oma|uria|penia|cytosis|"
+    r"plegia|trophy|rrhea|rrhoea|scopy|gram|cillin|mycin|floxacin|azole|vir|mab|statin|pril|sartan|olol)$"
+)
 
 
 def is_jailbreak_attempt(text: str) -> bool:
@@ -54,8 +73,10 @@ def is_jailbreak_attempt(text: str) -> bool:
 
 def is_clinical_scope_valid(text: str) -> bool:
     """Check if query contains at least one clinical or biomedical concept."""
-    tokens = set(re.findall(r"\b[a-zA-Z\-]{3,}\b", text.lower()))
-    return bool(tokens & _CLINICAL_KEYWORDS)
+    tokens = set(re.findall(r"\b[a-zA-Z\-]{2,}\b", text.lower()))
+    if tokens & _CLINICAL_KEYWORDS:
+        return True
+    return any(_CLINICAL_SUFFIX_RE.match(t) for t in tokens)
 
 
 async def input_guardrail_node(state: ClinicalGraphState) -> dict[str, Any]:
