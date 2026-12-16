@@ -106,6 +106,19 @@ def test_extract_citation_ids():
     assert "STW_DIAB_01" in ids[0]
 
 
+@pytest.mark.parametrize("answer,source,ok", [
+    ("Give 600,000 units if under 27 kg. [SOURCE_ID: X]", "≤27kg 6,00,000U once", True),
+    ("Give 1,200,000 units above 27 kg. [SOURCE_ID: X]", ">27kg 12,00,000U", True),
+    ("Give 60,000 units. [SOURCE_ID: X]", "≤27kg 6,00,000U", False),
+    ("Give 600,000 IU. [SOURCE_ID: X]", "6,00,000U", False),
+    ("Aspirin 80-100 mg/kg/day in 4 divided doses. [SOURCE_ID: X]", "Aspirin 80-100mg/kg/day in 4 divided doses", True),
+])
+def test_dosage_audit_normalizes_number_formats(answer, source, ok):
+    """Indian/Western digit grouping and unit spelling are equivalent; changed values are not."""
+    passed, _ = audit_numerical_exactness(answer, [{"content": source}])
+    assert passed is ok
+
+
 def test_audit_citations_valid():
     """Citation matching retrieved parent document_id should pass."""
     parents = [

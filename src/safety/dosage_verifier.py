@@ -24,12 +24,31 @@ _LIST_MARKER_PATTERN = re.compile(r"^\s*\d+\.\s+", re.MULTILINE)
 # Pattern for dosages and medical numerical quantities
 # Matches numbers with optional decimals and clinical units
 _DOSAGE_QUANTITY_PATTERN = re.compile(
-    r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|kg|ml|l|mmol|iu|units|od|bd|bid|tid|qid|q8h|q12h|q24h|%|mg/dl|mmhg|g/dl|meq/l)\b",
+    r"\b\d+(?:\.\d+)?\s*(?:mg/dl|g/dl|meq/l|mmhg|mg|mcg|µg|g|kg|ml|l|mmol|iu|units|unit|u|od|bd|bid|tid|qid|q8h|q12h|q24h|%)(?![a-z])",
     re.IGNORECASE,
 )
 
-# Standalone numerical tokens
-_NUMERIC_TOKEN_PATTERN = re.compile(r"\b\d+(?:\.\d+)?\b")
+_UNIT_ALIASES = {"units": "u", "unit": "u", "µg": "mcg", "bid": "bd"}
+_UNIT_SUFFIX_RE = re.compile(r"^([\d.]+)(.*)$")
+
+
+def _canonical_dose(token: str) -> str:
+    m = _UNIT_SUFFIX_RE.match(token)
+    if not m:
+        return token
+    return m.group(1) + _UNIT_ALIASES.get(m.group(2), m.group(2))
+
+
+# Standalone numbers, including ones glued to units ("27kg", "600000U")
+_NUMERIC_TOKEN_PATTERN = re.compile(r"(?<![\d.])\d+(?:\.\d+)?(?![\d.])")
+
+# Grouped numbers: 600,000 / 1,200,000 (Western) and 6,00,000 / 12,00,000 (Indian)
+_GROUPED_NUMBER_RE = re.compile(r"(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?![\d,])")
+
+
+def normalize_digit_groups(text: str) -> str:
+    """Remove thousands separators so 6,00,000 and 600,000 both become 600000."""
+    return _GROUPED_NUMBER_RE.sub(lambda m: m.group(0).replace(",", ""), text)
 
 
 def extract_numerical_tokens(text: str) -> set[str]:
@@ -40,8 +59,8 @@ def extract_numerical_tokens(text: str) -> set[str]:
     if not text:
         return set()
 
-    # 1. Strip citation anchors
-    cleaned = _CITATION_TAG_PATTERN.sub(" ", text)
+    # 1. Strip citation anchors and digit-group separators
+    cleaned = normalize_digit_groups(_CITATION_TAG_PATTERN.sub(" ", text))
 
     # 2. Strip leading list numbers like "1. ", "2. " to avoid treating bullets as dosages
     cleaned = _LIST_MARKER_PATTERN.sub(" ", cleaned)
@@ -51,8 +70,7 @@ def extract_numerical_tokens(text: str) -> set[str]:
     # Extract quantity with units (e.g., "500mg", "140/90", "5 ml")
     dosages = _DOSAGE_QUANTITY_PATTERN.findall(cleaned.lower())
     for d in dosages:
-        normalized = re.sub(r"\s+", "", d)
-        tokens.add(normalized)
+        tokens.add(_canonical_dose(re.sub(r"\s+", "", d)))
 
     # Extract standalone numbers
     numbers = _NUMERIC_TOKEN_PATTERN.findall(cleaned.lower())
